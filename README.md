@@ -67,7 +67,7 @@ copy `apps/web/.env.example` to `apps/web/.env.local` and fill it in.
 ### Checks
 
 ```bash
-npm test           # core unit tests (56): rules, triage, i18n parity, alerts, accounts, demo job flow
+npm test           # core unit tests (59): rules, triage, i18n parity, alerts, accounts, demo job flow
 npm run db:test    # 89 checks: migrations + RLS + job lifecycle + alerts + account deletion in embedded Postgres
 npm run typecheck
 ```

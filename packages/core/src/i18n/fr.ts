@@ -522,6 +522,7 @@ export const fr = {
     codeResent: 'Nouveau code envoyé',
     signingYouIn: 'Connexion…',
     callbackFailed: 'La connexion n’a pas abouti : le lien a peut-être expiré ou a déjà servi.',
+    signInFailed: 'La connexion n’a pas abouti. Réessayez dans un instant, ou connectez-vous avec votre e-mail.',
     errorDetail: 'Détail : {detail}',
     profileMissing: 'Vous êtes connecté, mais votre profil ONYX est introuvable : les tables de la base de données ne sont peut-être pas installées.',
     continueWithGoogle: 'Continuer avec Google',

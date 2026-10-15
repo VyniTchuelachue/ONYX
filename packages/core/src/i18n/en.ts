@@ -519,6 +519,7 @@ export const en: Dictionary = {
     codeResent: 'New code sent',
     signingYouIn: 'Signing you in…',
     callbackFailed: "Signing in didn't go through: the link may have expired or already been used.",
+    signInFailed: "Signing in didn't go through. Try again in a moment, or sign in with your email.",
     errorDetail: 'Details: {detail}',
     profileMissing: "You're signed in, but your ONYX profile can't be found: the database tables may not be set up yet.",
     continueWithGoogle: 'Continue with Google',
