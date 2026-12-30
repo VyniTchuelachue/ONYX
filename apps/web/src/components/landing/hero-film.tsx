@@ -12,7 +12,7 @@ interface Connection {
 
 /**
  * The film behind the first screen, over its own first image: the page never waits for it. It
- * stays a photo for people who asked for less motion or to save data, and on slow networks.
+ * stays a photo for people who asked for less motion or to save data, and on very slow networks.
  */
 export function HeroFilm({ className }: { className?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -21,8 +21,10 @@ export function HeroFilm({ className }: { className?: string }) {
 
   useEffect(() => {
     const net = (navigator as { connection?: Connection }).connection;
-    if (net?.saveData || /2g|3g/.test(net?.effectiveType ?? '') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const start = () => setSrc(window.innerWidth < 768 ? '/video/hero-480.mp4' : '/video/hero-720.mp4');
+    if (net?.saveData || /2g/.test(net?.effectiveType ?? '') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Browsers say "3g" for many decent connections far from Europe: those get the light version.
+    const light = window.innerWidth < 768 || net?.effectiveType === '3g';
+    const start = () => setSrc(light ? '/video/hero-480.mp4' : '/video/hero-720.mp4');
     // After the page itself has finished loading.
     if (document.readyState === 'complete') start();
     else window.addEventListener('load', start, { once: true });
