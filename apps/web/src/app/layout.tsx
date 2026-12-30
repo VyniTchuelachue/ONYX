@@ -6,6 +6,7 @@ import { getRequestLocale } from '@/lib/locale-server';
 import { config } from '@/lib/config';
 import { appForHost } from '@/lib/served-app';
 import { appIdentity } from '@/server/metadata';
+import { OldBrowserNotice } from '@/components/old-browser';
 import { Providers } from './providers';
 import './globals.css';
 
@@ -50,6 +51,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={locale} className={host.variable}>
       <body>
+        <OldBrowserNotice locale={locale} />
         <Providers initialLocale={locale} app={app}>{children}</Providers>
       </body>
     </html>

@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { isSnapshotBrowser } from '@onyx/core';
 import { config as app } from './lib/config';
 import { appForHost } from './lib/served-app';
+import { lightPage } from './server/light-page';
 import { isTeamPass, TEAM_COOKIE, TEAM_HOME } from './server/team-pass';
 
 const under = (path: string, bases: readonly string[]) => bases.some((b) => path === b || path.startsWith(`${b}/`));
@@ -12,6 +14,8 @@ const SHARED = ['/pro', '/auth', '/account', '/privacy', '/demo'] as const;
 
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+
+  if (isSnapshotBrowser(req.headers.get('user-agent') ?? '') && !under(pathname, [TEAM_HOME, '/privacy'])) return lightPage(req);
 
   if (under(pathname, [TEAM_HOME])) {
     if (appForHost(req.headers.get('host')) === 'pro' || !isTeamPass(req.cookies.get(TEAM_COOKIE)?.value)) {

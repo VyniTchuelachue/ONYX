@@ -11,6 +11,7 @@ export * from './constants';
 export * from './types';
 export * from './schemas';
 export * from './offline';
+export * from './browser';
 export * from './notifications';
 export * from './backend/storage';
 

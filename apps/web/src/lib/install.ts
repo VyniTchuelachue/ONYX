@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { useAppForVisitor, useAppHref, useServedApp, type AppKind } from './apps';
+import { isOtherAndroidBrowser, isOtherIosBrowser } from '@onyx/core';
 import { createPersistentStore } from './external-store';
 import { useInstallPrompt } from './install-prompt';
 
@@ -26,6 +27,12 @@ function readDevice(): Device {
   return /Android/.test(ua) ? 'android' : 'computer';
 }
 
+/** Browsers that cannot install: the way is through Chrome on Android, Safari on iPhone. */
+function readElsewhere(): 'chrome' | 'safari' | null {
+  const ua = navigator.userAgent;
+  return isOtherAndroidBrowser(ua) ? 'chrome' : isOtherIosBrowser(ua) ? 'safari' : null;
+}
+
 const readBarDue = () => Date.now() - store.get().barClosedAt > BAR_PAUSE;
 
 /** Installing ONYX, or ONYX Pro for technicians. `app` settles which one where the page already says it. */
@@ -38,6 +45,7 @@ export function useInstall(only?: AppKind) {
   const href = useAppHref()(app, app === 'pro' ? '/pro/app' : '/app');
   const prompt = useInstallPrompt();
   const device = useSyncExternalStore<Device | null>(noSubscription, readDevice, () => null);
+  const elsewhere = useSyncExternalStore(noSubscription, readElsewhere, () => null);
   const barDue = useSyncExternalStore((l) => store.subscribe(l), readBarDue, () => false);
   const standalone = useSyncExternalStore(noSubscription, () => 'standalone' in navigator && (navigator as { standalone?: boolean }).standalone === true, () => false);
   const installed = here && (prompt.installed || standalone);
@@ -48,6 +56,8 @@ export function useInstall(only?: AppKind) {
     device,
     installed,
     canInstall: here && prompt.canInstall,
+    /** Set when this browser cannot install the app itself. Samsung Internet or Opera can, and then say so. */
+    elsewhere: here && prompt.canInstall ? null : elsewhere,
     install: prompt.install,
     showBar: device !== null && !installed && barDue,
     closeBar: () => store.update((s) => ({ ...s, barClosedAt: Date.now() })),

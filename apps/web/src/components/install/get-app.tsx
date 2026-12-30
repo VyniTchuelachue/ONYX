@@ -1,12 +1,15 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { BellRing, Feather, Smartphone, WifiOff } from 'lucide-react';
+import { BellRing, Copy, ExternalLink, Feather, Smartphone, WifiOff } from 'lucide-react';
+import { toast } from 'sonner';
+import { chromeLink } from '@onyx/core';
 import { useI18n } from '@/lib/i18n';
 import { useInstall } from '@/lib/install';
 import type { AppKind } from '@/lib/apps';
 import { InstallButton, OtherAppLink, PhonePreview } from './install-ui';
 import { AppIcon } from '../brand';
+import { Button, buttonClass } from '../ui/button';
 import { cn } from '@/lib/utils';
 
 const POINTS = [
@@ -21,7 +24,7 @@ const never = () => () => {};
 export function GetApp({ app }: { app: AppKind }) {
   const pro = app === 'pro';
   const { t, ta } = useI18n();
-  const { device, installed, canInstall } = useInstall(app);
+  const { device, installed, canInstall, elsewhere } = useInstall(app);
   const texts = app === 'pro' ? 'installPro' : 'install';
   const host = useSyncExternalStore(never, () => window.location.host + window.location.pathname, () => '');
   const guides = [
@@ -40,6 +43,8 @@ export function GetApp({ app }: { app: AppKind }) {
             <p className="mt-7 inline-block rounded-full bg-brand-tint px-5 py-3 text-[16px] font-medium text-brand">{t('install.installed')}</p>
           ) : canInstall ? (
             <InstallButton app={app} size="lg" className="mt-7" />
+          ) : elsewhere ? (
+            <Elsewhere browser={elsewhere} pro={pro} />
           ) : device === 'computer' ? (
             <p className={cn('mt-7 text-[16px]', pro ? 'text-white/85' : 'text-ink-2')}>
               {t('install.computerBody')} <strong className={cn('font-semibold', pro ? 'text-white' : 'text-ink')}>{host}</strong>
@@ -80,6 +85,35 @@ export function GetApp({ app }: { app: AppKind }) {
           ))}
         </section>
       )}
+    </div>
+  );
+}
+
+/** This browser cannot install apps: the same page opens in the one that can. */
+function Elsewhere({ browser, pro }: { browser: 'chrome' | 'safari'; pro: boolean }) {
+  const { t } = useI18n();
+  const address = useSyncExternalStore(never, () => window.location.origin + window.location.pathname, () => '');
+  const chrome = browser === 'chrome';
+  const copy = () => {
+    const done = () => toast.success(t('install.elsewhere.copied'));
+    // Some of these browsers have no clipboard for pages: the address stays selectable below.
+    void navigator.clipboard?.writeText(address).then(done, () => {});
+  };
+  return (
+    <div className="mt-7 max-w-[460px] rounded-2xl bg-white p-5 text-ink shadow-[0_18px_50px_-24px_rgb(22_32_28/0.45)] ring-1 ring-line sm:p-6">
+      <h2 className="text-[19px] font-semibold">{t(chrome ? 'install.elsewhere.title' : 'install.elsewhere.iosTitle')}</h2>
+      <p className="mt-1.5 text-[16px] leading-relaxed text-ink-2">{t(chrome ? 'install.elsewhere.body' : 'install.elsewhere.iosBody')}</p>
+      {chrome && address && (
+        <a href={chromeLink(address)} className={buttonClass('primary', 'lg', 'mt-5 w-full')}>
+          <ExternalLink className="size-4" aria-hidden="true" />
+          {t('install.elsewhere.cta')}
+        </a>
+      )}
+      {chrome && <p className="mt-5 text-[14px] text-ink-2">{t('install.elsewhere.or')}</p>}
+      <p className={cn('rounded-xl bg-surface-2 px-3.5 py-3 text-[15px] break-all select-all', chrome ? 'mt-2' : 'mt-5')}>{address}</p>
+      <Button variant={pro || chrome ? 'secondary' : 'primary'} className="mt-3 w-full" icon={<Copy className="size-4" aria-hidden="true" />} onClick={copy}>
+        {t('install.elsewhere.copy')}
+      </Button>
     </div>
   );
 }
