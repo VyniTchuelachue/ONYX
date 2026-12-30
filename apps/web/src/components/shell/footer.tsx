@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import type { MessageKey } from '@onyx/core';
+import { useAppHref } from '@/lib/apps';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Logo } from '../brand';
@@ -20,9 +21,8 @@ const COLUMNS: { title: MessageKey; links: { href: string; key: MessageKey }[] }
   {
     title: 'footer.pros',
     links: [
-      { href: '/pro/onboarding', key: 'footer.become' },
-      { href: '/pro', key: 'nav.findWork' },
-      { href: '/pro/services', key: 'services.mine' },
+      { href: '/pro', key: 'footer.become' },
+      { href: '/pro/app', key: 'installPro.cta' },
     ],
   },
   {
@@ -39,6 +39,7 @@ const COLUMNS: { title: MessageKey; links: { href: string; key: MessageKey }[] }
 
 export function Footer({ className }: { className?: string }) {
   const { t } = useI18n();
+  const appHref = useAppHref();
   return (
     <footer className={cn('bg-night text-white', className)}>
       <div className="mx-auto grid max-w-[1240px] gap-10 px-5 py-14 sm:px-6 lg:grid-cols-[minmax(0,1.3fr)_2fr]">
@@ -54,7 +55,7 @@ export function Footer({ className }: { className?: string }) {
               <ul className="mt-3">
                 {c.links.map((l) => (
                   <li key={l.href}>
-                    <Link href={l.href} className="inline-block py-1.5 text-[15px] text-white/75 hover:text-white hover:underline">
+                    <Link href={appHref(l.href.startsWith('/pro') ? 'pro' : 'driver', l.href)} className="inline-block py-1.5 text-[15px] text-white/75 hover:text-white hover:underline">
                       {t(l.key)}
                     </Link>
                   </li>

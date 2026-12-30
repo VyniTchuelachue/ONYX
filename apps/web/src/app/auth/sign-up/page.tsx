@@ -8,7 +8,8 @@ import { useI18n } from '@/lib/i18n';
 import { useBackend } from '@/lib/backend';
 import { errorMessage, fieldMessages } from '@/lib/errors';
 import { safeNext } from '@/lib/redirects';
-import { useServedApp } from '@/lib/apps';
+import { useAppHref, useServedApp } from '@/lib/apps';
+import { config } from '@/lib/config';
 import { Field, Input, PasswordInput } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -30,6 +31,7 @@ function SignUp() {
   const backend = useBackend();
   const next = safeNext(params.get('next'));
   const served = useServedApp();
+  const appHref = useAppHref();
   const [intent, setIntent] = useState<'driver' | 'technician'>(served === 'pro' || params.get('intent') === 'technician' ? 'technician' : 'driver');
   const [form, setForm] = useState({ fullName: '', phone: '', email: '', password: '', confirmPassword: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -98,7 +100,7 @@ function SignUp() {
                 type="button"
                 role="radio"
                 aria-checked={active}
-                onClick={() => setIntent(i)}
+                onClick={() => (i === 'technician' && config.proUrl ? window.location.assign(appHref('pro', '/auth/sign-up')) : setIntent(i))}
                 className={cn(
                   // Top-aligned so both cards read on the same lines whatever the text length.
                   'flex flex-col items-start justify-start rounded-xl border p-4 text-left transition-colors',

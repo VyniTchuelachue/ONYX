@@ -11,7 +11,7 @@ import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { useBackend } from '@/lib/backend';
 import { useFavorites, useOfflinePack } from '@/lib/offline-pack';
-import type { AppKind } from '@/lib/apps';
+import { useAppHref, type AppKind } from '@/lib/apps';
 import { closeTeamSpace, useTeamHome } from '@/lib/team';
 import { useInstall } from '@/lib/install';
 import { useAction } from '@/lib/queries';
@@ -200,18 +200,19 @@ function RoleLinks() {
   const { t } = useI18n();
   const { session } = useSession();
   const role = session?.profile.role;
+  const proHref = useAppHref()('pro', '/pro');
   const teamHome = useTeamHome();
   return (
     <>
       {role === 'technician' ? (
-        <Link href="/pro" className="flex items-center gap-3.5 rounded-xl border border-line p-4 transition-colors hover:border-line-strong">
+        <Link href={proHref} className="flex items-center gap-3.5 rounded-xl border border-line p-4 transition-colors hover:border-line-strong">
           <Wrench className="size-5 text-brand" aria-hidden="true" />
           <span className="flex-1 text-[15px] text-ink">{t('nav.proSpace')}</span>
           <ArrowRight className="size-4 text-ink-3" aria-hidden="true" />
         </Link>
       ) : role !== 'admin' ? (
         <Link
-          href={session ? '/pro/onboarding' : '/auth/sign-up?intent=technician'}
+          href={proHref}
           className="flex items-center gap-3.5 rounded-xl border border-line p-4 transition-colors hover:border-line-strong"
         >
           <Wrench className="size-5 text-brand" aria-hidden="true" />

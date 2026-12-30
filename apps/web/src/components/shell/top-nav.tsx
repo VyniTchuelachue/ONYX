@@ -130,7 +130,7 @@ function NavSearch({ className }: { className?: string }) {
         onChange={(e) => setText(e.target.value)}
         aria-label={t('landing.search')}
         placeholder={t('landing.search')}
-        className="w-32 bg-transparent px-2.5 text-[15px] text-ink placeholder:text-ink-3 focus:outline-none"
+        className="w-22 bg-transparent px-2.5 2xl:w-32 text-[15px] text-ink placeholder:text-ink-3 focus:outline-none"
       />
       <span className="relative border-l border-line">
         <select

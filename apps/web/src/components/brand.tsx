@@ -46,7 +46,7 @@ export function AppIcon({ size = 48, pro = false, className }: { size?: number; 
   return (
     <span
       aria-hidden="true"
-      className={cn('grid shrink-0 place-items-center text-white', pro ? 'bg-night' : 'bg-brand', className)}
+      className={cn('grid shrink-0 place-items-center text-white', pro ? 'bg-night ring-1 ring-white/20' : 'bg-brand', className)}
       style={{ width: size, height: size, borderRadius: size * 0.23 }}
     >
       <Mark size={size * 0.62} />

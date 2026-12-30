@@ -916,6 +916,7 @@ export const fr = {
     privacyLink: 'politique de confidentialité',
   },
   landing: {
+    iAm: 'Vous êtes',
     pause: 'Mettre les animations en pause',
     play: 'Relancer les animations',
     scene: {
@@ -1233,6 +1234,49 @@ export const fr = {
       other: '{count} messages non lus',
     },
     contact: 'Contacter',
+  },
+  proHome: {
+    title: 'Vos prochains clients sont près de vous',
+    sub: 'ONYX Pro vous montre les travaux et les pannes autour de votre atelier. Vous donnez votre prix, le client vous paie directement.',
+    facts: ['Inscription gratuite', 'Aucun abonnement', 'Vous fixez vos prix'],
+    urgent: 'Dépannage urgent',
+    earn: {
+      title: 'Calculez vos gains',
+      body: 'Déplacez les curseurs avec vos chiffres. ONYX garde 10 % de chaque travail payé, et rien d’autre.',
+      jobs: 'Travaux par semaine',
+      price: 'Prix moyen d’un travail',
+      keep: 'Vous gardez',
+      period: 'sur 4 semaines',
+      total: 'Payé par vos clients',
+      fee: 'Commission ONYX (10 %)',
+      subscription: 'Abonnement',
+      note: 'Un simple calcul à partir de vos chiffres, pas une promesse de revenus.',
+    },
+    benefits: {
+      title: 'Votre atelier tient dans votre poche',
+      sos: { title: 'Les pannes proches, en premier', body: 'Une voiture s’arrête près de vous : vous êtes prévenu, vous acceptez, vous partez.', alert: 'Batterie à plat' },
+      packages: { title: 'Vos forfaits à prix fixe', body: 'Publiez vos services une fois, les clients commandent directement.', sample: 'Vidange complète' },
+      messages: {
+        title: 'Vos clients au même endroit',
+        body: 'Questions, rendez-vous et adresse restent dans une seule conversation.',
+        client: 'Bonjour, vous pouvez passer à Makepe ?',
+        you: 'Oui, je suis là dans 20 minutes.',
+        thanks: 'Parfait, merci !',
+      },
+      reviews: { title: 'Une réputation qui travaille pour vous', body: 'Votre fiche est vérifiée par ONYX, et chaque avis vient d’un vrai client.' },
+    },
+    faq: {
+      title: 'Vos questions',
+      cost: { q: 'Est-ce que l’inscription coûte quelque chose ?', a: 'Non. Créer votre fiche, répondre aux travaux et publier des forfaits est gratuit. ONYX garde 10 % quand un travail est payé.' },
+      verify: { q: 'Que faut-il pour être vérifié ?', a: 'Une pièce d’identité et, si possible, une photo de votre atelier ou de vos outils. L’équipe ONYX les contrôle avant de montrer votre fiche aux clients.' },
+      paid: { q: 'Comment suis-je payé ?', a: 'Directement par le client à la fin du travail : en espèces, par MTN Mobile Money ou par Orange Money.' },
+      area: { q: 'Je me déplace, sans atelier. Je peux m’inscrire ?', a: 'Oui. Vous indiquez votre quartier et jusqu’où vous allez, et vous recevez les travaux dans cette zone.' },
+      client: { q: 'J’ai déjà un compte ONYX. Je l’utilise ici ?', a: 'Oui, connectez-vous avec la même adresse et le même mot de passe, puis créez votre fiche.' },
+    },
+    install: {
+      title: 'Mettez ONYX Pro sur votre téléphone',
+      body: 'Un geste pour l’ouvrir, une alerte dès qu’un client a besoin de vous. Moins de 2 Mo.',
+    },
   },
   installPro: {
     title: 'ONYX Pro sur votre téléphone',

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Download, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { useFormat } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import type { AppKind } from '@/lib/apps';
 import { onInstallNudge, useInstall } from '@/lib/install';
@@ -87,11 +88,12 @@ export function InstallNudge() {
 /** The app on a phone, drawn with the real interface pieces. */
 export function PhonePreview({ app = 'driver', className }: { app?: AppKind; className?: string }) {
   const { t, tp, ta } = useI18n();
+  const fmt = useFormat();
   if (app === 'pro') return <ProPhonePreview title={t('work.title')} jobs={ta('installPro.sampleJobs')} cta={t('installPro.samplePropose')} className={className} />;
   const rows = [
-    { n: '09', name: 'Froid Auto Bali', price: '25 000 FCFA', rating: '4,9' },
-    { n: '01', name: 'Garage Akwa Auto', price: '28 000 FCFA', rating: '4,8' },
-    { n: '16', name: 'Clim Express', price: '22 500 FCFA', rating: '4,6' },
+    { n: '09', name: 'Froid Auto Bali', price: 25000, rating: 4.9 },
+    { n: '01', name: 'Garage Akwa Auto', price: 28000, rating: 4.8 },
+    { n: '16', name: 'Clim Express', price: 22500, rating: 4.6 },
   ];
   return (
     <div aria-hidden="true" className={cn('w-[270px] shrink-0 rounded-[44px] bg-night p-2.5 shadow-[0_40px_80px_-30px_rgb(0_0_0/0.55)]', className)}>
@@ -108,12 +110,12 @@ export function PhonePreview({ app = 'driver', className }: { app?: AppKind; cla
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[12px] font-semibold text-ink">{r.name}</p>
                     <p className="text-[11px] text-ink-2">
-                      <span className="text-star">★</span> {r.rating}
+                      <span className="text-star">★</span> {fmt.number(r.rating, 1)}
                     </p>
                   </div>
                 </div>
                 <div className="mt-2.5 flex items-center justify-between">
-                  <span className="tabular text-[14px] font-semibold text-ink">{r.price}</span>
+                  <span className="tabular text-[14px] font-semibold text-ink">{fmt.money(r.price)}</span>
                   <span className={cn('rounded-full px-3 py-1 text-[11px] font-medium', i === 0 ? 'bg-brand text-white' : 'border border-brand text-brand')}>{t('jobs.hire')}</span>
                 </div>
               </li>
@@ -127,8 +129,9 @@ export function PhonePreview({ app = 'driver', className }: { app?: AppKind; cla
 
 /** ONYX Pro on a phone: jobs waiting for a price. */
 function ProPhonePreview({ title, jobs, cta, className }: { title: string; jobs: readonly string[]; cta: string; className?: string }) {
-  const places = ['Akwa, 1,2 km', 'Bonapriso, 2,6 km', 'Makepe, 4,1 km'];
-  const budgets = ['30 000 FCFA', '18 000 FCFA', '45 000 FCFA'];
+  const fmt = useFormat();
+  const places = [`Akwa, ${fmt.distance(1.2)}`, `Bonapriso, ${fmt.distance(2.6)}`, `Makepe, ${fmt.distance(4.1)}`];
+  const budgets = [30000, 18000, 45000].map((n) => fmt.money(n));
   return (
     <div aria-hidden="true" className={cn('w-[270px] shrink-0 rounded-[44px] bg-night p-2.5 shadow-[0_40px_80px_-30px_rgb(0_0_0/0.55)]', className)}>
       <div className="overflow-hidden rounded-[35px] bg-white pb-6 text-left">

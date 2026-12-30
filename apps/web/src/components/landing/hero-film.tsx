@@ -11,10 +11,10 @@ interface Connection {
 }
 
 /**
- * The film behind the first screen, over its own first image: the page never waits for it. It
+ * A film behind the first screen, over its own first image: the page never waits for it. It
  * stays a photo for people who asked for less motion or to save data, and on very slow networks.
  */
-export function HeroFilm({ className }: { className?: string }) {
+export function FilmBackdrop({ name, poster, position, className, toggleClassName }: { name: 'hero' | 'technician'; poster: string; position: string; className?: string; toggleClassName: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -24,12 +24,12 @@ export function HeroFilm({ className }: { className?: string }) {
     if (net?.saveData || /2g/.test(net?.effectiveType ?? '') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     // Browsers say "3g" for many decent connections far from Europe: those get the light version.
     const light = window.innerWidth < 768 || net?.effectiveType === '3g';
-    const start = () => setSrc(light ? '/video/hero-480.mp4' : '/video/hero-720.mp4');
+    const start = () => setSrc(`/video/${name}-${light ? 480 : 720}.mp4`);
     // After the page itself has finished loading.
     if (document.readyState === 'complete') start();
     else window.addEventListener('load', start, { once: true });
     return () => window.removeEventListener('load', start);
-  }, []);
+  }, [name]);
 
   const toggle = () => {
     const video = ref.current;
@@ -41,7 +41,7 @@ export function HeroFilm({ className }: { className?: string }) {
   return (
     <>
       <div className={cn('overflow-hidden', className)}>
-        <Photo src="/photos/hero-film.webp" eager className="object-[78%_35%] md:object-center" />
+        <Photo src={poster} eager className={position} />
         {src && (
           <video
             ref={ref}
@@ -55,11 +55,11 @@ export function HeroFilm({ className }: { className?: string }) {
             tabIndex={-1}
             onPlaying={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
-            className="absolute inset-0 size-full object-cover object-[78%_35%] md:object-center"
+            className={cn('absolute inset-0 size-full object-cover', position)}
           />
         )}
       </div>
-      {src && <PlayToggle playing={playing} onToggle={toggle} className="absolute top-4 right-4 z-10 md:top-auto md:right-6 md:bottom-6" />}
+      {src && <PlayToggle playing={playing} onToggle={toggle} className={toggleClassName} />}
     </>
   );
 }

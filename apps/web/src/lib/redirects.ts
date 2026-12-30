@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import type { UserRole } from '@onyx/core';
 import { useServedApp } from './apps';
+import { config } from './config';
 import { useBackend } from './backend';
 import { openTeamSpace } from './team';
 
@@ -21,7 +22,8 @@ export function useEnter() {
   return useCallback(
     async (role: UserRole, next?: string | null) => {
       if (next) return router.replace(next);
-      if (served === 'pro' || role === 'technician') return router.replace('/pro');
+      // Technicians who sign in on the drivers' site stay there as clients: their work is on ONYX Pro.
+      if (served === 'pro' || (role === 'technician' && !config.proUrl)) return router.replace('/pro');
       const team = role === 'admin' && backend ? await openTeamSpace(backend) : null;
       router.replace(team ?? '/');
     },

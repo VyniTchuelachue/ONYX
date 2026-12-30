@@ -18,9 +18,9 @@ type Step = (typeof CLIENT)[number] | (typeof PRO)[number];
 const SCENES: Record<Step, () => ReactNode> = { post: PostScene, compare: CompareScene, pay: PayScene, profile: ProfileScene, propose: ProposeScene, earn: EarnScene };
 
 /** Three steps, each shown as a small moving scene made with the real pieces of the app. */
-export function HowItWorks({ heading = 'h2' }: { heading?: 'h1' | 'h2' }) {
+export function HowItWorks({ heading = 'h2', only }: { heading?: 'h1' | 'h2'; only?: 'client' | 'pro' }) {
   const { t } = useI18n();
-  const [side, setSide] = useState<'client' | 'pro'>('client');
+  const [side, setSide] = useState<'client' | 'pro'>(only ?? 'client');
   const [paused, setPaused] = useState(false);
   const [ref, inView] = useInView<HTMLElement>('20% 0px');
   const H = heading;
@@ -32,6 +32,7 @@ export function HowItWorks({ heading = 'h2' }: { heading?: 'h1' | 'h2' }) {
     <section ref={ref} id="how" className="scroll-mt-24">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-5 sm:mb-10">
         <H className="font-display text-[34px] leading-[1.05] text-ink sm:text-[48px]">{t('landing.howTitle')}</H>
+        {!only && (
         <Segmented
           label={t('landing.howTitle')}
           value={side}
@@ -42,6 +43,7 @@ export function HowItWorks({ heading = 'h2' }: { heading?: 'h1' | 'h2' }) {
           ]}
           className="max-sm:w-full [&>button]:h-11 [&>button]:px-5"
         />
+        )}
       </div>
       <ol key={side} data-paused={paused || !inView} className="scene-stage grid gap-x-7 gap-y-10 md:grid-cols-3">
         {steps.map(({ k, title, body }, i) => {
@@ -65,7 +67,7 @@ export function HowItWorks({ heading = 'h2' }: { heading?: 'h1' | 'h2' }) {
 }
 
 /** A piece of the app floating over a photo. `at` is when it appears in the loop, in seconds. */
-function Chip({ at, className, children }: { at: number; className?: string; children: ReactNode }) {
+export function Chip({ at, className, children }: { at: number; className?: string; children: ReactNode }) {
   return (
     <div style={{ animationDelay: `${at}s` }} className={cn('scene-pop absolute rounded-xl bg-white text-ink shadow-[0_12px_32px_-8px_rgb(22_32_28/0.35)]', className)}>
       {children}

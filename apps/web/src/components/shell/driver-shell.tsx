@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useMemo, useState, type ReactNode } from 'react';
 import { ClipboardList, House, MessageSquareText, Search, UserRound } from 'lucide-react';
 import { useOfflinePackSync } from '@/lib/offline-pack';
+import { useAppHref } from '@/lib/apps';
 import { useSession } from '@/lib/session';
 import { useTeamHome } from '@/lib/team';
 import { cn } from '@/lib/utils';
@@ -40,16 +41,17 @@ export function DriverShell({ children }: { children: ReactNode }) {
   const actions = useMemo(() => ({ openEmergency: () => setEmergencyOpen(true), openLocation: () => setLocationOpen(true) }), []);
   const role = session?.profile.role;
   const teamHome = useTeamHome();
+  const proHref = useAppHref()('pro', '/pro');
   const items: NavItem[] = session
     ? [
         FIND,
         SERVICES,
         JOBS,
         ASSISTANT,
-        ...(role === 'technician' ? [{ href: '/pro', key: 'nav.proSpace', match: () => false } as NavItem] : []),
+        ...(role === 'technician' ? [{ href: proHref, key: 'nav.proSpace', match: () => false } as NavItem] : []),
         ...(teamHome ? [{ href: teamHome, key: 'nav.adminSpace', match: () => false } as NavItem] : []),
       ]
-    : [FIND, SERVICES, ASSISTANT];
+    : [FIND, SERVICES, { href: proHref, key: 'landing.work', match: () => false }];
   const inThread = pathname.startsWith('/messages/');
 
   return (

@@ -911,6 +911,7 @@ export const en: Dictionary = {
     privacyLink: 'privacy policy',
   },
   landing: {
+    iAm: 'You are',
     pause: 'Pause the animations',
     play: 'Play the animations',
     scene: {
@@ -1228,6 +1229,49 @@ export const en: Dictionary = {
       other: '{count} unread messages',
     },
     contact: 'Contact',
+  },
+  proHome: {
+    title: 'Your next customers are nearby',
+    sub: 'ONYX Pro shows you the jobs and breakdowns around your workshop. You set your price, and the customer pays you directly.',
+    facts: ['Free to join', 'No subscription', 'You set your prices'],
+    urgent: 'Urgent breakdown',
+    earn: {
+      title: 'How much could you earn?',
+      body: 'Move the sliders to match your work. ONYX keeps 10% of each paid job, and nothing else.',
+      jobs: 'Jobs per week',
+      price: 'Average price of a job',
+      keep: 'You keep',
+      period: 'over 4 weeks',
+      total: 'Paid by your customers',
+      fee: 'ONYX commission (10%)',
+      subscription: 'Subscription',
+      note: 'Just a calculation from your own numbers, not a promise of income.',
+    },
+    benefits: {
+      title: 'Your workshop, in your pocket',
+      sos: { title: 'Nearby breakdowns, first', body: 'A car stops near you: you get the alert, you accept, you go.', alert: 'Flat battery' },
+      packages: { title: 'Packages at your price', body: 'Publish your services once, and customers order directly.', sample: 'Full oil change' },
+      messages: {
+        title: 'All your customers in one place',
+        body: 'Questions, appointments and addresses stay in one conversation.',
+        client: 'Hello, can you come to Makepe?',
+        you: 'Yes, I’ll be there in 20 minutes.',
+        thanks: 'Perfect, thank you!',
+      },
+      reviews: { title: 'A reputation that works for you', body: 'ONYX verifies your listing, and every review comes from a real customer.' },
+    },
+    faq: {
+      title: 'Your questions',
+      cost: { q: 'Does it cost anything to join?', a: 'No. Creating your listing, answering jobs and publishing packages is free. ONYX keeps 10% when a job is paid.' },
+      verify: { q: 'What do I need to be verified?', a: 'An identity document and, if possible, a photo of your workshop or tools. The ONYX team checks them before showing your listing to customers.' },
+      paid: { q: 'How do I get paid?', a: 'Directly by the customer when the work is done: in cash, with MTN Mobile Money or with Orange Money.' },
+      area: { q: 'I travel to customers and have no workshop. Can I join?', a: 'Yes. You say where you are based and how far you go, and you receive the jobs in that area.' },
+      client: { q: 'I already have an ONYX account. Can I use it here?', a: 'Yes, sign in with the same address and password, then create your listing.' },
+    },
+    install: {
+      title: 'Put ONYX Pro on your phone',
+      body: 'One tap to open it, an alert as soon as a customer needs you. Under 2 MB.',
+    },
   },
   installPro: {
     title: 'ONYX Pro on your phone',

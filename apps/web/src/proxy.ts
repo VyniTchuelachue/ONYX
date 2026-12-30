@@ -30,8 +30,9 @@ export function proxy(req: NextRequest) {
     if (own) return NextResponse.redirect(new URL(`${own}${search}`, app.proUrl!));
     if (app.siteUrl) return NextResponse.redirect(new URL(`${pathname}${search}`, app.siteUrl));
   }
-  // ONYX Pro is installed from its own address only.
-  if (pathname === '/pro/app' && app.proUrl && appForHost(req.headers.get('host')) !== 'pro') return NextResponse.redirect(new URL('/pro/app', app.proUrl));
+  // Everything technicians do is on ONYX Pro's own address.
+  const forTechnicians = under(pathname, ['/pro']) || (pathname === '/auth/sign-up' && req.nextUrl.searchParams.get('intent') === 'technician');
+  if (forTechnicians && app.proUrl && appForHost(req.headers.get('host')) !== 'pro') return NextResponse.redirect(new URL(`${pathname}${search}`, app.proUrl));
   return NextResponse.next();
 }
 

@@ -2,14 +2,14 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { Check } from 'lucide-react';
+import { ArrowUpRight, Check } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { InstallPromo } from '../install/install-ui';
 import { Block, CategoryTiles, NearbyPros, PopularServices } from '../market/suggestions';
 import { Photo } from '../market/cards';
-import { HeroFilm } from './hero-film';
+import { useAppHref } from '@/lib/apps';
+import { FilmBackdrop } from './hero-film';
 import { PriceGuide } from './price-guide';
 import { SearchBox } from '../market/search-box';
 import { ButtonLink } from '../ui/button';
@@ -86,57 +86,46 @@ export function Landing() {
 function Hero() {
   const { t, ta } = useI18n();
   const router = useRouter();
-  const [side, setSide] = useState<'client' | 'pro'>('client');
+  const proHref = useAppHref()('pro', '/pro');
   return (
     <section className="relative isolate overflow-hidden rounded-2xl bg-night text-white max-sm:-mx-4 max-sm:rounded-none sm:mt-6 md:bg-transparent">
-      <HeroFilm className="absolute inset-x-0 top-0 -z-20 h-[340px] md:h-full" />
+      <FilmBackdrop
+        name="hero"
+        poster="/photos/hero-film.webp"
+        className="absolute inset-x-0 top-0 -z-20 h-[340px] md:h-full"
+        position="object-[78%_35%] md:object-center"
+        toggleClassName="absolute top-4 right-4 z-10 md:top-auto md:right-6 md:bottom-6"
+      />
       <div className="absolute inset-x-0 top-0 -z-10 h-[340px] bg-linear-to-t from-night via-night/25 to-transparent md:h-full md:bg-linear-to-r md:from-night/90 md:via-night/50 md:to-transparent" />
       <div className="flex min-h-[560px] max-w-[660px] lg:min-h-[600px] flex-col justify-end px-5 pt-60 pb-8 sm:px-12 sm:pb-14 md:justify-center md:pt-14">
-        <h1 className="font-display text-[42px] leading-[1] sm:text-[58px] lg:text-[62px]">{side === 'client' ? t('landing.title') : t('landing.workTitle')}</h1>
-        <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-white/90 sm:text-[19px]">{side === 'client' ? t('landing.sub') : t('landing.workSub')}</p>
+        <h1 className="font-display text-[42px] leading-[1] sm:text-[58px] lg:text-[62px]">{t('landing.title')}</h1>
+        <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-white/90 sm:text-[19px]">{t('landing.sub')}</p>
 
         <div className="mt-7 rounded-[28px] bg-night/60 p-3 backdrop-blur-md sm:p-4">
-          <div role="radiogroup" aria-label={t('landing.searchLabel')} className="grid grid-cols-[1.3fr_1fr] gap-1 rounded-full bg-white/12 p-1 sm:grid-cols-2">
-            {(['client', 'pro'] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                role="radio"
-                aria-checked={side === s}
-                onClick={() => setSide(s)}
-                className={cn('h-11 rounded-full text-[14px] font-medium whitespace-nowrap transition-colors sm:text-[15px]', side === s ? 'bg-white text-ink' : 'text-white hover:bg-white/10')}
-              >
-                {s === 'client' ? t('landing.hire') : t('landing.work')}
-              </button>
+          <nav aria-label={t('landing.iAm')} className="grid grid-cols-[1.3fr_1fr] gap-1 rounded-full bg-white/12 p-1 text-center text-[14px] font-medium whitespace-nowrap sm:grid-cols-2 sm:text-[15px]">
+            <span aria-current="page" className="grid h-11 place-items-center rounded-full bg-white text-ink">
+              {t('landing.hire')}
+            </span>
+            {/* Technicians have their own site. */}
+            <Link href={proHref} className="flex h-11 items-center justify-center gap-1.5 rounded-full text-white transition-colors hover:bg-white/15">
+              {t('landing.work')}
+              <ArrowUpRight className="size-4" aria-hidden="true" />
+            </Link>
+          </nav>
+          <SearchBox
+            className="mt-3 border-white"
+            label={t('landing.searchLabel')}
+            placeholder={t('landing.searchPlaceholder')}
+            onSearch={(q) => router.push(q ? `/technicians?q=${encodeURIComponent(q)}` : '/technicians')}
+          />
+          <div className="mt-3 flex flex-wrap items-center gap-2 px-1">
+            <span className="text-[14px] text-white/85">{t('landing.popular')}</span>
+            {ta('landing.popularSearches').map((q) => (
+              <Link key={q} href={`/services?q=${encodeURIComponent(q)}`} className="rounded-full border border-white/50 px-3 py-1 text-[14px] text-white hover:bg-white hover:text-ink">
+                {q}
+              </Link>
             ))}
           </div>
-          {side === 'client' ? (
-            <>
-              <SearchBox
-                className="mt-3 border-white"
-                label={t('landing.searchLabel')}
-                placeholder={t('landing.searchPlaceholder')}
-                onSearch={(q) => router.push(q ? `/technicians?q=${encodeURIComponent(q)}` : '/technicians')}
-              />
-              <div className="mt-3 flex flex-wrap items-center gap-2 px-1">
-                <span className="text-[14px] text-white/85">{t('landing.popular')}</span>
-                {ta('landing.popularSearches').map((q) => (
-                  <Link key={q} href={`/services?q=${encodeURIComponent(q)}`} className="rounded-full border border-white/50 px-3 py-1 text-[14px] text-white hover:bg-white hover:text-ink">
-                    {q}
-                  </Link>
-                ))}
-              </div>
-            </>
-          ) : (
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              <ButtonLink href="/auth/sign-up?intent=technician" size="lg">
-                {t('landing.workCta')}
-              </ButtonLink>
-              <ButtonLink href="/how-it-works" size="lg" variant="ghost" className="text-white hover:bg-white/10 hover:text-white">
-                {t('landing.workHow')}
-              </ButtonLink>
-            </div>
-          )}
         </div>
       </div>
     </section>
@@ -145,6 +134,7 @@ function Hero() {
 
 function Price({ title, price, points, pro = false }: { title: string; price: string; points: readonly string[]; pro?: boolean }) {
   const { t } = useI18n();
+  const proHref = useAppHref()('pro', '/pro');
   return (
     <div className={cn('flex flex-col rounded-2xl p-7 sm:p-9', pro ? 'bg-night text-white' : 'bg-brand-tint text-ink')}>
       <p className={cn('text-[17px] font-medium', pro ? 'text-white/80' : 'text-ink-2')}>{title}</p>
@@ -157,7 +147,7 @@ function Price({ title, price, points, pro = false }: { title: string; price: st
           </li>
         ))}
       </ul>
-      <ButtonLink href={pro ? '/auth/sign-up?intent=technician' : '/auth/sign-up'} variant={pro ? 'white' : 'primary'} className="mt-auto self-start">
+      <ButtonLink href={pro ? proHref : '/auth/sign-up'} variant={pro ? 'white' : 'primary'} className="mt-auto self-start">
         {pro ? t('nav.becomePro') : t('nav.signUp')}
       </ButtonLink>
     </div>
