@@ -5,7 +5,7 @@
  * - API calls and React Server Component payloads: always live (never cached).
  * The technician list itself lives in localStorage (the offline pack), not here.
  */
-const VERSION = 'onyx-v4';
+const VERSION = 'onyx-v5';
 const PAGES = `${VERSION}-pages`;
 const STATIC = `${VERSION}-static`;
 // ONYX Pro, the technicians' app, is the same website on its own address (NEXT_PUBLIC_PRO_URL, "pro.…").

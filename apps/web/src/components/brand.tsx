@@ -46,10 +46,10 @@ export function AppIcon({ size = 48, pro = false, className }: { size?: number; 
   return (
     <span
       aria-hidden="true"
-      className={cn('grid shrink-0 place-items-center text-white', pro ? 'bg-night ring-1 ring-white/20' : 'bg-brand', className)}
-      style={{ width: size, height: size, borderRadius: size * 0.23 }}
+      className={cn('grid shrink-0 place-items-center text-white', pro && 'ring-1 ring-white/20', className)}
+      style={{ width: size, height: size, borderRadius: size * 0.23, background: `radial-gradient(115% 115% at 50% 0%, ${pro ? '#33433c, #16201c 50%, #0a100e' : '#12a07d, #007a5e 50%, #005e49'})` }}
     >
-      <Mark size={size * 0.62} />
+      <Mark size={size * 0.66} />
     </span>
   );
 }

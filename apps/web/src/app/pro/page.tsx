@@ -197,7 +197,7 @@ function InboxSection({ listing }: { listing: TechnicianPrivate }) {
         toast(label);
         navigator.vibrate?.([200, 100, 200]);
         if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && document.hidden) {
-          new Notification('ONYX Pro', { body: label, icon: '/icons/icon-192.png' });
+          new Notification('ONYX Pro', { body: label, icon: '/icons/pro-192.png' });
         }
       }
     }

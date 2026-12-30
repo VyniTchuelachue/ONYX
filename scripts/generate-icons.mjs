@@ -4,8 +4,9 @@
  *
  *   npm run icons
  *
- * The logo is a drawing made of curves, not a photo: it is sharp at any size. Each picture is
- * drawn at 4096 px, then reduced once to its final size, which gives the cleanest edges.
+ * The logo is a drawing made of curves, not a photo. Each picture is drawn directly at its final
+ * size: reducing a larger one leaves a faint dark ring around the white mark. Phones get one
+ * file per screen density, so that nothing has to be resized on the way to the home screen.
  */
 import sharp from 'sharp';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -26,35 +27,39 @@ const INK = '#16201C';
 const FULL = 4096;
 
 const svg = (w, h, body, box = `0 0 ${w} ${h}`) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${w}" height="${h}">${body}</svg>`;
-/** The white mark centred on the app's colour, filling `scale` of a 100-unit square. */
-const icon = (color, scale, radius = 0) =>
-  `<rect width="100" height="100" rx="${radius}" fill="${color}"/><path transform="translate(${50 - 50 * scale} ${50.5 - 50 * scale}) scale(${scale})" d="${mark}" fill="#fff"/>`;
+/** The white mark, lit from above, centred on the app's colour. It fills `scale` of a 100-unit square. */
+const icon = ([light, base, deep, shade], scale, radius = 0) =>
+  `<defs><radialGradient id="b" cx=".5" cy="0" r="1.15"><stop offset="0" stop-color="${light}"/><stop offset=".5" stop-color="${base}"/><stop offset="1" stop-color="${deep}"/></radialGradient>` +
+  `<linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset=".4" stop-color="#fff"/><stop offset="1" stop-color="${shade}"/></linearGradient></defs>` +
+  `<rect width="100" height="100" rx="${radius}" fill="url(#b)"/>` +
+  `<path transform="translate(${50 - 50 * scale} ${50.6 - 50 * scale}) scale(${scale})" d="${mark}" fill="url(#m)" stroke="url(#m)" stroke-width="2.6" stroke-linejoin="round"/>`;
 
-/** Draw at 4096 px, then reduce to `size`. */
+/** Draw at exactly `size` pixels wide. */
 async function png(body, size, file, box = '0 0 100 100') {
   const [, , w, h] = box.split(' ').map(Number);
-  const large = await sharp(Buffer.from(svg(FULL, Math.round((FULL * h) / w), body, box)), { limitInputPixels: false }).png().toBuffer();
-  const out = size === FULL ? sharp(large) : sharp(large).resize({ width: size, kernel: 'lanczos3' });
-  await out.png({ compressionLevel: 9 }).toFile(file);
+  await sharp(Buffer.from(svg(size, Math.round((size * h) / w), body, box)), { limitInputPixels: false }).png({ compressionLevel: 9 }).toFile(file);
 }
 
 // ONYX is green, ONYX Pro is black: told apart at a glance on a home screen.
+// Android shows a cut-out icon at 83 dp and a plain one at 48 dp: these are the exact pixel sizes on
+// each kind of screen. The larger ones are for the opening screen, computers and app stores.
+const PLAIN = [96, 144, 192, 384, 512, 1024];
+const CUT_OUT = [125, 166, 218, 228, 249, 291, 332, 384, 512, 1024];
 const APPS = [
-  { color: GREEN, icon: 'icon', maskable: 'maskable', master: 'onyx' },
-  { color: INK, icon: 'pro', maskable: 'pro-maskable', master: 'onyx-pro' },
+  { color: ['#12A07D', GREEN, '#005E49', '#E6F5F0'], icon: 'icon', maskable: 'maskable', master: 'onyx' },
+  { color: ['#33433C', INK, '#0A100E', '#E4EBE8'], icon: 'pro', maskable: 'pro-maskable', master: 'onyx-pro' },
 ];
 await Promise.all(
   APPS.flatMap((a) => {
-    const rounded = icon(a.color, 0.62, 23);
+    const rounded = icon(a.color, 0.66, 23);
     // Android and iOS cut their own shape: these are full squares, the first within the 80% safe zone.
-    const safe = icon(a.color, 0.52);
-    const square = icon(a.color, 0.6);
+    const safe = icon(a.color, 0.58);
+    const square = icon(a.color, 0.66);
     writeFileSync(path.join(pub, `icons/${a.icon}.svg`), svg(100, 100, icon(a.color, 0.68, 23)));
     writeFileSync(path.join(masters, `${a.master}-app-icon.svg`), svg(1024, 1024, square, '0 0 100 100'));
     return [
-      ...[192, 512, 1024].map((s) => png(rounded, s, path.join(pub, `icons/${a.icon}-${s}.png`))),
-      ...[512, 1024].map((s) => png(safe, s, path.join(pub, `icons/${a.maskable}-${s}.png`))),
-      png(icon(a.color, 0.68, 23), 96, path.join(pub, `icons/${a.icon}-96.png`)),
+      ...PLAIN.map((s) => png(rounded, s, path.join(pub, `icons/${a.icon}-${s}.png`))),
+      ...CUT_OUT.map((s) => png(safe, s, path.join(pub, `icons/${a.maskable}-${s}.png`))),
       png(square, 180, path.join(pub, `icons/${a.icon}-apple.png`)),
       png(square, FULL, path.join(masters, `${a.master}-app-icon-4096.png`)),
     ];
