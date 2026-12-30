@@ -73,9 +73,10 @@ export const canEditDiagnosis = (s: RequestStatus) => s === 'arrived' || s === '
 export const canShareLocation = (s: RequestStatus) => s === 'accepted' || s === 'en_route';
 
 /** The next forward step a technician takes from a status, for the primary action button. */
-export type TechnicianStep = 'accept' | 'en_route' | 'arrived' | 'quote' | 'complete' | 'await_driver' | null;
+export type TechnicianStep = 'accept' | 'en_route' | 'arrived' | 'quote' | 'start' | 'complete' | 'await_driver' | null;
 
-export function nextTechnicianStep(status: RequestStatus): TechnicianStep {
+/** With a price agreed at hiring, work starts on arrival instead of waiting for a quote. */
+export function nextTechnicianStep(status: RequestStatus, agreedPrice: number | null = null): TechnicianStep {
   switch (status) {
     case 'pending':
       return 'accept';
@@ -84,7 +85,7 @@ export function nextTechnicianStep(status: RequestStatus): TechnicianStep {
     case 'en_route':
       return 'arrived';
     case 'arrived':
-      return 'quote';
+      return agreedPrice === null ? 'quote' : 'start';
     case 'quoted':
       return 'await_driver';
     case 'in_progress':

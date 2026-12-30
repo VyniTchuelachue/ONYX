@@ -34,7 +34,7 @@ export function DeleteAccountPage() {
             </ButtonLink>
             <p className="mt-4 text-[14px] leading-relaxed text-ink-3">
               {email ? t('account.lostAccess', { email }) : t('account.lostAccessNoEmail')}{' '}
-              <Link href="/auth/forgot-password" className="font-medium text-gold-bright hover:underline">
+              <Link href="/auth/forgot-password" className="font-medium text-brand hover:underline">
                 {t('auth.forgotPassword')}
               </Link>
             </p>
@@ -43,7 +43,7 @@ export function DeleteAccountPage() {
       </div>
 
       <p className="mt-8 text-center">
-        <Link href="/privacy" className="text-[14px] font-medium text-gold-bright hover:underline">
+        <Link href="/privacy" className="text-[14px] font-medium text-brand hover:underline">
           {t('account.privacy')}
         </Link>
       </p>

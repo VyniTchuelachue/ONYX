@@ -27,6 +27,7 @@ import { QuoteCard } from '@/components/requests/quote-card';
 import { Timeline } from '@/components/requests/timeline';
 import { StatusPill } from '@/components/requests/request-row';
 import { CancelSheet } from '@/components/requests/cancel-sheet';
+import { MessageButton } from '@/components/market/message-button';
 import { Button, buttonClass } from '@/components/ui/button';
 import { Switch } from '@/components/ui/choice';
 import { Textarea } from '@/components/ui/field';
@@ -67,7 +68,7 @@ function JobView({ detail }: { detail: RequestDetail }) {
   const fmt = useFormat();
   const router = useRouter();
   const { request: r, quotes, events, review, payment } = detail;
-  const step = nextTechnicianStep(r.status);
+  const step = nextTechnicianStep(r.status, r.agreedPrice);
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [completeOpen, setCompleteOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -95,8 +96,8 @@ function JobView({ detail }: { detail: RequestDetail }) {
   return (
     <PageContainer className="pb-36">
       <PageHeader
-        back="/pro"
-        title={t(`categories.${r.category}`)}
+        back="/pro/jobs"
+        title={r.title ?? t(`categories.${r.category}`)}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
             <StatusPill status={r.status} />
@@ -110,17 +111,18 @@ function JobView({ detail }: { detail: RequestDetail }) {
         <p className="text-[13px] text-ink-3">{t('pro.driver')}</p>
         <p className="mt-0.5 text-[17px] font-semibold text-ink">{r.contactName}</p>
         {r.contactPhone && <p className="tabular text-[14px] text-ink-2">{fmt.phone(r.contactPhone)}</p>}
+        <MessageButton target={{ requestId: r.id }} base="/pro/messages" label={t('pro.writeDriver')} variant="outline" className="mt-4 w-full" />
         {active && r.contactPhone && (
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            <a href={telHref(r.contactPhone)} onClick={(e) => guard(e, blocked)} className={buttonClass('primary', 'md')}>
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            <a href={telHref(r.contactPhone)} onClick={(e) => guard(e, blocked)} className={buttonClass('primary', 'md', 'px-2')}>
               <Phone className="size-4" aria-hidden="true" />
               {t('pro.call')}
             </a>
-            <a href={whatsappHref(r.contactPhone)} onClick={(e) => guard(e, blocked)} target="_blank" rel="noopener noreferrer" className={buttonClass('secondary', 'md')}>
+            <a href={whatsappHref(r.contactPhone)} onClick={(e) => guard(e, blocked)} target="_blank" rel="noopener noreferrer" className={buttonClass('secondary', 'md', 'px-2')}>
               <MessageCircle className="size-4 text-ok" aria-hidden="true" />
               <span className="sr-only sm:not-sr-only">{t('technicians.whatsapp')}</span>
             </a>
-            <a href={directions} target="_blank" rel="noopener noreferrer" className={buttonClass('secondary', 'md')}>
+            <a href={directions} target="_blank" rel="noopener noreferrer" className={buttonClass('secondary', 'md', 'px-2')}>
               <Navigation className="size-4 text-blue-soft" aria-hidden="true" />
               {t('pro.directions')}
             </a>
@@ -147,7 +149,7 @@ function JobView({ detail }: { detail: RequestDetail }) {
             onChange={setSharing}
             label={
               <span className="flex items-center gap-2">
-                <Radio className="size-4 text-gold" aria-hidden="true" />
+                <Radio className="size-4 text-brand" aria-hidden="true" />
                 {sharing ? t('pro.sharingLocation') : t('pro.shareLocation')}
               </span>
             }
@@ -160,7 +162,10 @@ function JobView({ detail }: { detail: RequestDetail }) {
         <SectionTitle>{t('request.details')}</SectionTitle>
         <Facts
           items={[
-            { label: t('request.problem'), value: t(`categories.${r.category}`) },
+            ...(r.agreedPrice !== null ? [{ label: t('request.agreedPrice'), value: <strong className="tabular font-semibold">{fmt.money(r.agreedPrice)}</strong> }] : []),
+            r.title
+              ? { label: r.source === 'service' ? t('request.fromService') : t('request.fromJob'), value: r.title }
+              : { label: t('request.problem'), value: t(`categories.${r.category}`) },
             ...(r.description ? [{ label: t('requestNew.describe'), value: r.description }] : []),
             {
               label: t('request.vehicle'),
@@ -253,38 +258,48 @@ function JobView({ detail }: { detail: RequestDetail }) {
 
       {/* The next step, always within thumb reach. */}
       {step && step !== 'accept' && (
-        <div className="fixed inset-x-0 bottom-[calc(64px+var(--safe-bottom))] z-20 border-t border-line bg-onyx/95 backdrop-blur lg:bottom-0 lg:left-[248px]">
+        <div className="fixed inset-x-0 bottom-[calc(64px+var(--safe-bottom))] z-20 border-t border-line bg-white lg:bottom-0">
           <div className="mx-auto flex max-w-2xl gap-2 px-4 py-3 sm:px-6">
             {step === 'en_route' && (
-              <Button size="lg" className="flex-1" loading={advance.isPending} onClick={() => advance.mutate('en_route')}>
+              <Button size="lg" className="flex-1 max-sm:px-3 max-sm:text-[16px]" loading={advance.isPending} onClick={() => advance.mutate('en_route')}>
                 {t('pro.steps.en_route')}
               </Button>
             )}
             {step === 'arrived' && (
-              <Button size="lg" className="flex-1" loading={advance.isPending} onClick={() => advance.mutate('arrived')}>
+              <Button size="lg" className="flex-1 max-sm:px-3 max-sm:text-[16px]" loading={advance.isPending} onClick={() => advance.mutate('arrived')}>
                 {t('pro.steps.arrived')}
               </Button>
             )}
             {step === 'quote' && (
               <>
-                <Button size="lg" className="flex-1" onClick={() => setQuoteOpen(true)}>
+                <Button size="lg" className="flex-1 max-sm:px-3 max-sm:text-[16px]" onClick={() => setQuoteOpen(true)}>
                   {t('pro.steps.quote')}
                 </Button>
-                <Button size="lg" variant="secondary" loading={advance.isPending} onClick={() => advance.mutate('in_progress')}>
+                <Button size="lg" variant="secondary" className="max-sm:px-4 max-sm:text-[16px]" loading={advance.isPending} onClick={() => advance.mutate('in_progress')}>
                   {t('pro.steps.start')}
+                </Button>
+              </>
+            )}
+            {step === 'start' && (
+              <>
+                <Button size="lg" className="flex-1 max-sm:px-3 max-sm:text-[16px]" loading={advance.isPending} onClick={() => advance.mutate('in_progress')}>
+                  {t('pro.startAgreed')}
+                </Button>
+                <Button size="lg" variant="secondary" className="max-sm:px-4 max-sm:text-[16px]" onClick={() => setQuoteOpen(true)}>
+                  {t('pro.newQuote')}
                 </Button>
               </>
             )}
             {step === 'await_driver' && (
               <>
                 <p className="flex flex-1 items-center text-[14px] text-ink-2">{t('pro.steps.await_driver')}</p>
-                <Button size="lg" variant="secondary" onClick={() => setQuoteOpen(true)}>
+                <Button size="lg" variant="secondary" className="max-sm:px-4 max-sm:text-[16px]" onClick={() => setQuoteOpen(true)}>
                   {t('pro.newQuote')}
                 </Button>
               </>
             )}
             {step === 'complete' && (
-              <Button size="lg" className="flex-1" onClick={() => setCompleteOpen(true)}>
+              <Button size="lg" className="flex-1 max-sm:px-3 max-sm:text-[16px]" onClick={() => setCompleteOpen(true)}>
                 {t('pro.steps.complete')}
               </Button>
             )}
@@ -293,7 +308,7 @@ function JobView({ detail }: { detail: RequestDetail }) {
       )}
 
       {quoteOpen && <QuoteBuilder requestId={r.id} open={quoteOpen} onClose={() => setQuoteOpen(false)} initial={latestQuote?.items} />}
-      {completeOpen && <CompleteSheet requestId={r.id} open={completeOpen} onClose={() => setCompleteOpen(false)} suggestedAmount={accepted?.total ?? null} />}
+      {completeOpen && <CompleteSheet requestId={r.id} open={completeOpen} onClose={() => setCompleteOpen(false)} suggestedAmount={accepted?.total ?? r.agreedPrice} />}
       <CancelSheet
         open={cancelOpen}
         onClose={() => setCancelOpen(false)}

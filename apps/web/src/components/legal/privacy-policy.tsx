@@ -11,12 +11,12 @@ import { config } from '@/lib/config';
  * collected or who sees it, update this page and its date. The statements here match
  * the database rules (supabase/migrations) and the account deletion function.
  */
-const UPDATED: Record<Locale, string> = { fr: '15 octobre 2026', en: 'October 15, 2026' };
+const UPDATED: Record<Locale, string> = { fr: '30 décembre 2026', en: 'December 30, 2026' };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-8">
-      <h2 className="font-wide text-[17px] font-semibold text-ink">{title}</h2>
+      <h2 className="text-[17px] font-semibold text-ink">{title}</h2>
       <div className="mt-2 space-y-3 text-[15px] leading-relaxed text-ink-2">{children}</div>
     </section>
   );
@@ -24,7 +24,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function List({ items }: { items: ReactNode[] }) {
   return (
-    <ul className="list-disc space-y-1.5 pl-5 marker:text-gold">
+    <ul className="list-disc space-y-1.5 pl-5 marker:text-brand">
       {items.map((item, i) => (
         <li key={i}>{item}</li>
       ))}
@@ -32,7 +32,7 @@ function List({ items }: { items: ReactNode[] }) {
   );
 }
 
-const linkClass = 'font-medium text-gold-bright underline-offset-4 hover:underline';
+const linkClass = 'font-medium text-brand underline-offset-4 hover:underline';
 
 export function PrivacyPolicy() {
   const { locale } = useI18n();
@@ -82,6 +82,14 @@ export function PrivacyPolicy() {
                 method) and your review.
               </>,
               <>
+                <strong className="text-ink">Jobs you post and services you order:</strong> the title, description,
+                trade, budget and timing, with the same vehicle, position and contact details as a request for help, and
+                the proposals received.
+              </>,
+              <>
+                <strong className="text-ink">Your messages</strong> with technicians or customers.
+              </>,
+              <>
                 <strong className="text-ink">Technicians:</strong> on top of the account, the business listing (business
                 and owner name, phone, WhatsApp, specialties, workshop area and position, hours, description), the
                 verification documents (ID, business licence, workshop photo, certificates), availability, the position
@@ -108,6 +116,7 @@ export function PrivacyPolicy() {
             items={[
               'To find technicians near you and pass on your request.',
               'To let the technician call you and reach you.',
+              'To show your jobs to technicians who can do them, and send you their proposals and messages.',
               'To follow the job, its quotes and payments, and the commission technicians owe ONYX.',
               'To check technicians before they appear in the directory.',
               'To send the alerts you asked for.',
@@ -124,6 +133,14 @@ export function PrivacyPolicy() {
                 <strong className="text-ink">Technicians</strong> see the category, the description and an approximate
                 position of your request (to about a kilometre). Your name, number and exact position are only shown once a
                 technician accepts your request, and only to that technician.
+              </>,
+              <>
+                <strong className="text-ink">Verified technicians</strong> also see the jobs you post: title,
+                description, budget, vehicle, your first name and initial, and an approximate position. The one you
+                choose then gets your number and exact position.
+              </>,
+              <>
+                <strong className="text-ink">Messages</strong> are shown only to the two people in the conversation.
               </>,
               <>
                 <strong className="text-ink">Drivers</strong> see verified technicians&apos; public listing: business
@@ -155,8 +172,8 @@ export function PrivacyPolicy() {
         <Section title="How long we keep it">
           <p>Your information is kept as long as your account exists.</p>
           <p>
-            When you delete your account, your account, profile, vehicles, saved phones, unfinished requests and, for a
-            technician, the listing and verification documents are erased. Completed jobs and their payments stay, without
+            When you delete your account, your account, profile, vehicles, saved phones, posted jobs, messages, unfinished requests and, for a
+            technician, the listing, services, proposals and verification documents are erased. Completed jobs and their payments stay, without
             your name, number, vehicle or exact position, for the accounts and to handle any dispute. Your reviews keep
             their rating, without your name or comment.
           </p>
@@ -224,6 +241,15 @@ export function PrivacyPolicy() {
               )}
             </>,
             <>
+              <strong className="text-ink">{p('Les travaux publiés et les forfaits commandés :')}</strong>{' '}
+              {p(
+                'le titre, la description, le métier, le budget et le délai, avec le même véhicule, la même position et les mêmes coordonnées qu’une demande d’assistance, ainsi que les propositions reçues.',
+              )}
+            </>,
+            <>
+              <strong className="text-ink">{p('Vos messages')}</strong> {p('avec les techniciens ou les clients.')}
+            </>,
+            <>
               <strong className="text-ink">{p('Les techniciens :')}</strong>{' '}
               {p(
                 'en plus du compte, la fiche professionnelle (nom de l’activité et du responsable, téléphone, WhatsApp, spécialités, zone et position de l’atelier, horaires, présentation), les documents de vérification (pièce d’identité, patente ou registre de commerce, photo de l’atelier, certificats), la disponibilité, la position partagée pendant le trajet vers un client et les notes reçues.',
@@ -251,6 +277,7 @@ export function PrivacyPolicy() {
           items={[
             p('Vous trouver des techniciens proches et leur transmettre votre demande.'),
             p('Permettre au technicien de vous appeler et de vous rejoindre.'),
+            p('Montrer vos travaux aux techniciens capables de les faire, et vous transmettre leurs propositions et leurs messages.'),
             p('Suivre l’intervention, ses devis et ses paiements, ainsi que la commission due à ONYX par les techniciens.'),
             p('Vérifier les techniciens avant qu’ils n’apparaissent dans l’annuaire.'),
             p('Vous envoyer les alertes que vous avez demandées.'),
@@ -268,6 +295,15 @@ export function PrivacyPolicy() {
               {p(
                 'voient la catégorie, la description et une position approximative de votre demande (à environ un kilomètre près). Votre nom, votre numéro et votre position exacte ne sont montrés qu’une fois votre demande acceptée, et seulement au technicien qui l’a acceptée.',
               )}
+            </>,
+            <>
+              <strong className="text-ink">{p('Les techniciens vérifiés')}</strong>{' '}
+              {p(
+                'voient aussi les travaux que vous publiez : titre, description, budget, véhicule, votre prénom avec l’initiale du nom et une position approximative. Celui que vous choisissez reçoit ensuite votre numéro et votre position exacte.',
+              )}
+            </>,
+            <>
+              <strong className="text-ink">{p('Les messages')}</strong> {p('ne sont montrés qu’aux deux personnes de la conversation.')}
             </>,
             <>
               <strong className="text-ink">{p('Les conducteurs')}</strong>{' '}
@@ -307,7 +343,7 @@ export function PrivacyPolicy() {
         <p>{p('Vos informations sont conservées tant que votre compte existe.')}</p>
         <p>
           {p(
-            'Quand vous supprimez votre compte, votre compte, votre profil, vos véhicules, vos téléphones enregistrés, vos demandes non terminées et, pour un technicien, sa fiche et ses documents de vérification sont effacés. Les interventions terminées et leurs paiements restent, sans votre nom, votre numéro, votre véhicule ni votre position exacte, pour la comptabilité et le traitement d’éventuels litiges. Vos avis gardent leur note, sans votre nom ni votre commentaire.',
+            'Quand vous supprimez votre compte, votre compte, votre profil, vos véhicules, vos téléphones enregistrés, vos travaux publiés, vos messages, vos demandes non terminées et, pour un technicien, sa fiche, ses forfaits, ses propositions et ses documents de vérification sont effacés. Les interventions terminées et leurs paiements restent, sans votre nom, votre numéro, votre véhicule ni votre position exacte, pour la comptabilité et le traitement d’éventuels litiges. Vos avis gardent leur note, sans votre nom ni votre commentaire.',
           )}
         </p>
       </Section>

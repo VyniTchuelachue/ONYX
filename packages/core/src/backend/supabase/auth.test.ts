@@ -7,7 +7,7 @@ import { isBackendError } from '../errors';
 type AuthError = { code?: string; status?: number; message: string } | null;
 
 /** Just enough of supabase-js auth to check what the adapter sends and how it reads errors. */
-function fakeSupabase(errors: { reset?: AuthError; update?: AuthError; signIn?: AuthError } = {}) {
+function fakeSupabase(errors: { reset?: AuthError; update?: AuthError; signIn?: AuthError; signUp?: AuthError } = {}) {
   const calls: Record<string, unknown[]> = {};
   const auth = {
     async getSession() {
@@ -23,6 +23,7 @@ function fakeSupabase(errors: { reset?: AuthError; update?: AuthError; signIn?: 
     },
     async signUp(...args: unknown[]) {
       calls.signUp = args;
+      if (errors.signUp) return { data: { user: null, session: null }, error: errors.signUp };
       return { data: { user: { id: 'user-2', identities: [{}] }, session: null }, error: null };
     },
     async signInWithPassword(...args: unknown[]) {
@@ -75,6 +76,14 @@ describe('supabase adapter: accounts', () => {
     assert.equal(result.needsEmailConfirmation, true);
     const options = (calls.signUp?.[0] as { options: { emailRedirectTo: string } }).options;
     assert.equal(options.emailRedirectTo, 'https://onyx.test/auth/callback?next=%2Fpro%2Fonboarding');
+  });
+
+  it('says so when the code email cannot be sent', async () => {
+    const signUp = { email: 'awa@example.com', password: 'long-enough', fullName: 'Awa Ngo', intent: 'driver', locale: 'fr' } as const;
+    const smtp = fakeSupabase({ signUp: { code: 'unexpected_failure', status: 500, message: 'Error sending confirmation email' } });
+    await rejectsWith(createSupabaseBackend(smtp.client).auth.signUp(signUp), 'email_not_sent');
+    const builtIn = fakeSupabase({ reset: { code: 'email_address_not_authorized', status: 400, message: 'Email address not authorized' } });
+    await rejectsWith(createSupabaseBackend(builtIn.client).auth.requestPasswordReset('awa@example.com'), 'email_not_sent');
   });
 
   it('tells unconfirmed accounts to open their confirmation email', async () => {

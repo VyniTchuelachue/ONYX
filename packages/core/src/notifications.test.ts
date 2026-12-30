@@ -22,7 +22,7 @@ const base: PushTarget = {
 // Mirrors the event lists in push_targets() (supabase/migrations/*_push.sql).
 const ALERTED = {
   driver: ['accepted', 'declined', 'released', 'en_route', 'arrived', 'quote_sent', 'completed', 'cancelled'],
-  technician: ['created', 'declined', 'released', 'quote_accepted', 'quote_declined', 'cancelled', 'reviewed'],
+  technician: ['created', 'hired', 'declined', 'released', 'quote_accepted', 'quote_declined', 'cancelled', 'reviewed'],
 } as const;
 
 describe('phone alerts', () => {
@@ -50,6 +50,13 @@ describe('phone alerts', () => {
   it('shows the quote amount in local currency', () => {
     const m = pushMessage({ ...base, audience: 'driver', eventType: 'quote_sent', amount: 58000 })!;
     assert.equal(m.title, 'Devis reçu : 58 000 FCFA');
+  });
+
+  it('tells a professional that a client hired them, with the agreed price', () => {
+    const m = pushMessage({ ...base, eventType: 'hired', amount: 27000 })!;
+    assert.equal(m.title, 'Un client vous a choisi');
+    assert.match(m.body, /^27\s000\sFCFA à Makepe, Douala/);
+    assert.equal(m.url, '/pro/jobs/req-1');
   });
 
   it('says who cancelled', () => {

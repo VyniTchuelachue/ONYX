@@ -6,7 +6,7 @@ import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 const control =
-  'w-full rounded-md border border-line bg-surface-2 px-3.5 text-[16px] text-ink placeholder:text-ink-3 transition-colors focus:border-gold/70 focus:bg-surface-1 focus:outline-none focus:ring-3 focus:ring-gold/15 aria-[invalid=true]:border-danger/60 disabled:opacity-60';
+  'w-full rounded-md border border-line-strong bg-white px-3.5 text-[16px] text-ink placeholder:text-ink-3 transition-colors hover:border-ink-3 focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/15 aria-[invalid=true]:border-danger disabled:opacity-60';
 
 export function Input({ className, ...props }: ComponentProps<'input'>) {
   return <input className={cn(control, 'h-12', className)} {...props} />;
@@ -29,6 +29,29 @@ export function PasswordInput({ className, ...props }: Omit<ComponentProps<'inpu
       >
         <Icon className="size-5" aria-hidden="true" />
       </button>
+    </div>
+  );
+}
+
+/** An amount in FCFA, grouped as it is typed. */
+export function MoneyInput({ value, onChange, className, ...props }: Omit<ComponentProps<'input'>, 'value' | 'onChange' | 'type'> & { value: number | null | undefined; onChange: (value: number | null) => void }) {
+  return (
+    <div className="relative">
+      <input
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        value={value ? new Intl.NumberFormat('fr-FR').format(value) : ''}
+        onChange={(e) => {
+          const digits = e.target.value.replace(/\D/g, '').slice(0, 9);
+          onChange(digits ? Number(digits) : null);
+        }}
+        className={cn(control, 'tabular h-12 pr-16', className)}
+        {...props}
+      />
+      <span className="pointer-events-none absolute inset-y-0 right-3.5 grid place-items-center text-[15px] text-ink-3" aria-hidden="true">
+        FCFA
+      </span>
     </div>
   );
 }
@@ -65,9 +88,9 @@ export function Field({ label, hint, error, optional, className, children }: Fie
   const hintId = `${id}-hint`;
   return (
     <div className={cn('space-y-1.5', className)}>
-      <label htmlFor={id} className="flex items-baseline justify-between gap-2 text-sm font-medium text-ink-2">
+      <label htmlFor={id} className="flex items-baseline justify-between gap-2 text-[15px] font-medium text-ink">
         <span>{label}</span>
-        {optional && <span className="text-xs font-normal text-ink-3">{optional}</span>}
+        {optional && <span className="text-[13px] font-normal text-ink-3">{optional}</span>}
       </label>
       {children({ id, 'aria-describedby': hint || error ? hintId : undefined, 'aria-invalid': error ? true : undefined })}
       {(error || hint) && (

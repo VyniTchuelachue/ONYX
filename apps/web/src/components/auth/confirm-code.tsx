@@ -49,7 +49,7 @@ export function ConfirmCode({ email, onConfirmed }: { email: string; onConfirmed
 
   return (
     <>
-      <span className="grid size-14 place-items-center rounded-full border border-line bg-surface-1 text-gold">
+      <span className="grid size-14 place-items-center rounded-full border border-line bg-surface-1 text-brand">
         <MailCheck className="size-6" aria-hidden="true" />
       </span>
       <h1 className="mt-5 font-display text-[28px] leading-tight text-ink">{t('auth.codeTitle')}</h1>

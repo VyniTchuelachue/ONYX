@@ -186,7 +186,7 @@ export const SEED_TECHNICIANS: SeedTechnician[] = [
   {
     n: 6,
     businessName: 'Clim & Diagnostic Bonapriso',
-    ownerName: 'Hervé Nkoulou',
+    ownerName: 'Estelle Nkoulou',
     bio: 'Diagnostic électronique multimarque, recharge et réparation de climatisation. Sur rendez-vous ou à domicile.',
     area: 'Bonapriso',
     city: 'Douala',
@@ -264,7 +264,7 @@ export const SEED_TECHNICIANS: SeedTechnician[] = [
   {
     n: 9,
     businessName: 'Batteries & Pneus Logpom',
-    ownerName: 'Rodrigue Fotso',
+    ownerName: 'Rosine Fotso',
     bio: 'Vente et pose de batteries, crevaisons, pneus. Livraison de batterie sur place.',
     area: 'Logpom',
     city: 'Douala',
@@ -472,7 +472,7 @@ export const SEED_TECHNICIANS: SeedTechnician[] = [
   {
     n: 17,
     businessName: 'Auto Clinic Cité des Palmiers',
-    ownerName: 'Serge Ewodo',
+    ownerName: 'Solange Ewodo',
     bio: 'Diagnostic électronique, électricité et mécanique. Valise multimarque, explications claires avant chaque réparation.',
     area: 'Cité des Palmiers',
     city: 'Douala',
@@ -654,7 +654,7 @@ export const SEED_TECHNICIANS: SeedTechnician[] = [
   {
     n: 24,
     businessName: 'Auto Express Mboppi',
-    ownerName: 'Didier Abena',
+    ownerName: 'Diane Abena',
     bio: 'Mécanique et pièces.',
     area: 'Mboppi',
     city: 'Douala',
@@ -964,7 +964,7 @@ export function seedToTechnician(s: SeedTechnician, now: Date = new Date()): Tec
     hasTowTruck: s.hasTowTruck,
     openingHours: s.openingHours,
     yearsExperience: s.yearsExperience,
-    photoUrl: null,
+    photoUrl: `/people/pro-${s.n.toString().padStart(2, '0')}.webp`,
     verificationStatus: s.verificationStatus,
     verificationNote: s.verificationNote ?? null,
     verifiedAt: s.verificationStatus === 'verified' ? minutesAgo(now, (s.joinedDaysAgo - 1) * 1440) : null,

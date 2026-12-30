@@ -229,7 +229,7 @@ export function ZoneFields({ form }: { form: Form }) {
         <p className="mb-1.5 text-sm font-medium text-ink-2">{t('onboarding.location')}</p>
         <div className="rounded-lg border border-line bg-surface-1 p-4">
           <p className="flex items-center gap-2 text-[15px] text-ink">
-            <MapPin className="size-4 text-gold" aria-hidden="true" />
+            <MapPin className="size-4 text-brand" aria-hidden="true" />
             {values.location ? `${values.area || '—'}, ${values.city}` : t('location.unavailable')}
           </p>
           {values.location && (
@@ -239,7 +239,7 @@ export function ZoneFields({ form }: { form: Form }) {
           )}
           <p className="mt-2 text-[13px] text-ink-3">{t('onboarding.locationHelp')}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button variant="secondary" size="sm" icon={<LocateFixed className="size-4 text-gold" />} loading={locating} onClick={useGps}>
+            <Button variant="secondary" size="sm" icon={<LocateFixed className="size-4 text-brand" />} loading={locating} onClick={useGps}>
               {t('onboarding.useGps')}
             </Button>
             <div className="w-52">
@@ -295,7 +295,7 @@ export function ZoneFields({ form }: { form: Form }) {
           step={1}
           value={values.serviceRadiusKm}
           onChange={(e) => set('serviceRadiusKm', Number(e.target.value))}
-          className="w-full accent-[var(--color-gold)]"
+          className="w-full accent-[var(--color-brand)]"
         />
       </div>
       <fieldset>

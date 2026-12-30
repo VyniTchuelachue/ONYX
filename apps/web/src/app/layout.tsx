@@ -1,31 +1,32 @@
 import type { Metadata, Viewport } from 'next';
-import { Archivo } from 'next/font/google';
+import { headers } from 'next/headers';
+import { Host_Grotesk } from 'next/font/google';
 import { createTranslator } from '@onyx/core';
 import { getRequestLocale } from '@/lib/locale-server';
 import { config } from '@/lib/config';
+import { appForHost } from '@/lib/served-app';
+import { appIdentity } from '@/server/metadata';
 import { Providers } from './providers';
 import './globals.css';
 
-// One family, two voices: Archivo's width axis gives the wide display cut that echoes
-// the ONYX wordmark, and the normal width stays highly legible for body text.
-const archivo = Archivo({
+const host = Host_Grotesk({
   subsets: ['latin'],
-  axes: ['wdth'],
-  variable: '--font-archivo',
+  variable: '--font-host',
   display: 'swap',
 });
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = createTranslator(await getRequestLocale());
+  const app = appForHost((await headers()).get('host'));
   return {
+    ...appIdentity(app),
+    manifest: '/manifest.webmanifest',
     ...(config.siteUrl ? { metadataBase: new URL(config.siteUrl) } : {}),
     title: {
-      default: t('common.metaTitle'),
-      template: '%s — ONYX',
+      default: app === 'pro' ? t('common.metaTitlePro') : t('common.metaTitle'),
+      template: app === 'pro' ? '%s | ONYX Pro' : '%s | ONYX',
     },
     description: t('common.metaDescription'),
-    applicationName: 'ONYX',
-    appleWebApp: { capable: true, title: 'ONYX', statusBarStyle: 'black-translucent' },
     formatDetection: { telephone: false },
     openGraph: {
       title: 'ONYX',
@@ -36,8 +37,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#000000',
-  colorScheme: 'dark',
+  themeColor: '#ffffff',
+  colorScheme: 'light',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -45,10 +46,11 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getRequestLocale();
+  const app = appForHost((await headers()).get('host'));
   return (
-    <html lang={locale} className={archivo.variable}>
+    <html lang={locale} className={host.variable}>
       <body>
-        <Providers initialLocale={locale}>{children}</Providers>
+        <Providers initialLocale={locale} app={app}>{children}</Providers>
       </body>
     </html>
   );

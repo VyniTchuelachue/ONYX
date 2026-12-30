@@ -42,11 +42,11 @@ export function CompleteSheet({ requestId, open, onClose, suggestedAmount }: { r
               onClick={() => setMethod(m)}
               className={cn(
                 'flex h-12 items-center gap-3 rounded-lg border px-4 text-left text-[15px]',
-                method === m ? 'border-gold bg-gold/10 text-ink' : 'border-line text-ink-2',
+                method === m ? 'border-brand bg-brand/10 text-ink' : 'border-line text-ink-2',
               )}
             >
               <span className="grid size-5 place-items-center rounded-full border border-line-strong" aria-hidden="true">
-                {method === m && <span className="size-2.5 rounded-full bg-gold" />}
+                {method === m && <span className="size-2.5 rounded-full bg-brand" />}
               </span>
               {t(`request.methods.${m}`)}
             </button>

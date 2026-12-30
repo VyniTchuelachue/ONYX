@@ -6,7 +6,7 @@ import { Pill, type Tone } from '../ui/bits';
 
 const TONE: Record<DisplayAvailability, Tone> = {
   available: 'ok',
-  busy: 'gold',
+  busy: 'warn',
   offline: 'neutral',
   unconfirmed: 'neutral',
   unverified: 'neutral',

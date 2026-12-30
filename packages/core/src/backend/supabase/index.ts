@@ -1,21 +1,27 @@
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
-import { placeLabelFor } from '../../domain/geo';
+import { haversineKm, placeLabelFor } from '../../domain/geo';
+import { matchesText } from '../../domain/market';
 import {
   completeInputSchema,
   createRequestSchema,
   fieldErrors,
+  jobInputSchema,
+  messageBodySchema,
   newPasswordSchema,
   passwordResetSchema,
   profilePatchSchema,
+  proposalInputSchema,
   pushDeviceSchema,
   quoteInputSchema,
   reviewInputSchema,
+  serviceInputSchema,
+  serviceOrderSchema,
   signInSchema,
   signUpCodeSchema,
   signUpSchema,
   technicianInputSchema,
 } from '../../schemas';
-import type { AdminMetrics, ProStats, TechnicianPrivate } from '../../types';
+import type { AdminMetrics, GeoPoint, ProStats, ReceivedProposal, ServiceListing, TechnicianPrivate } from '../../types';
 import { BackendError, toBackendError } from '../errors';
 import type { OnyxBackend, Session } from '../types';
 import {
@@ -23,15 +29,21 @@ import {
   REQUEST_LIST_SELECT,
   REVIEW_COLUMNS,
   TECH_COLUMNS,
+  mapConversation,
   mapDetailRow,
   mapDocument,
   mapInboxItem,
+  mapJob,
+  mapJobListing,
+  mapMessage,
   mapPayment,
   mapPerformance,
   mapProfile,
+  mapProposal,
   mapRequest,
   mapRequestListItem,
   mapReview,
+  mapService,
   mapTechnician,
   mapTechnicianPrivate,
   mapTechnicianWithDistance,
@@ -45,6 +57,8 @@ const DOCUMENT_BUCKET = 'technician-documents';
 export interface SupabaseBackendOptions {
   /** How often the technician inbox is re-checked (requests not yet assigned are not pushed). Default 12 s. */
   inboxPollMs?: number;
+  /** How often jobs, proposals and conversations are re-checked besides live updates. Default 25 s. */
+  marketPollMs?: number;
   /** The app's origin (e.g. https://onyx.cm), so links in auth emails lead back to it. */
   siteUrl?: string;
 }
@@ -82,7 +96,12 @@ function authError(error: { code?: string; status?: number; message: string }): 
     case 'over_email_send_rate_limit':
     case 'over_request_rate_limit':
       return new BackendError('rate_limited', error.message);
+    // Supabase's built-in sender only writes to the project team's addresses.
+    case 'email_address_not_authorized':
+      return new BackendError('email_not_sent', error.message);
   }
+  // A send that fails (e.g. the SMTP password is refused) only shows in the message.
+  if (/error sending .*email/i.test(error.message)) return new BackendError('email_not_sent', error.message);
   // Older Auth servers only describe the problem in the message.
   if (/invalid login credentials/i.test(error.message)) return new BackendError('invalid_credentials', error.message);
   if (/already registered|already exists/i.test(error.message)) return new BackendError('email_taken', error.message);
@@ -147,6 +166,27 @@ export function createSupabaseBackend(sb: SupabaseClient, opts: SupabaseBackendO
       channels.delete(channel);
       void sb.removeChannel(channel);
     };
+  };
+
+  /** Live changes on rows this person may read, plus a slow poll for those they only see through functions. */
+  const watchTables = (tables: string[], onChange: () => void) => {
+    const channel = sb.channel(`market:${Math.random().toString(36).slice(2)}`);
+    for (const table of tables) channel.on('postgres_changes', { event: '*', schema: 'public', table }, onChange);
+    channel.subscribe();
+    channels.add(channel);
+    const timer = setInterval(onChange, opts.marketPollMs ?? 25_000);
+    return () => {
+      clearInterval(timer);
+      channels.delete(channel);
+      void sb.removeChannel(channel);
+    };
+  };
+
+  const SERVICE_SELECT = `*,technician:technicians(${TECH_COLUMNS})`;
+  const serviceListing = (row: any, center: GeoPoint): ServiceListing | null => {
+    if (!row?.technician) return null;
+    const technician = mapTechnician(row.technician);
+    return { ...mapService(row), technician, distanceKm: haversineKm(center, technician.location) };
   };
 
   const getDetail = async (id: string) => {
@@ -319,6 +359,148 @@ export function createSupabaseBackend(sb: SupabaseClient, opts: SupabaseBackendO
         );
         return (rows ?? []).map(mapTechnician);
       },
+    },
+
+    jobs: {
+      async create(input) {
+        await requireUserId();
+        const d = validate(jobInputSchema, input);
+        const row = await run<any>(sb.rpc('create_job_post', { p_data: { ...d, placeLabel: input.placeLabel ?? placeLabelFor(d.location) } }).single());
+        return mapJob(row);
+      },
+      async listMine() {
+        const uid = await requireUserId();
+        const rows = await run<any[]>(
+          sb.from('job_posts').select('*,proposals(status)').eq('client_id', uid).order('created_at', { ascending: false }).limit(50),
+        );
+        return (rows ?? []).map(mapJob);
+      },
+      async get(id) {
+        await requireUserId();
+        const row = await run<any>(sb.from('job_posts').select(`*,proposals(*,technician:technicians(${TECH_COLUMNS}))`).eq('id', id).maybeSingle());
+        if (!row) return null;
+        const place = { lat: Number(row.lat), lng: Number(row.lng) };
+        const proposals = (row.proposals as any[])
+          .filter((p) => p.status !== 'withdrawn' && p.technician)
+          .map((p): ReceivedProposal => {
+            const technician = mapTechnician(p.technician);
+            return { ...mapProposal(p), technician, distanceKm: haversineKm(place, technician.location) };
+          })
+          .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        return { job: mapJob(row), proposals };
+      },
+      async close(id) {
+        await run(sb.rpc('close_job_post', { p_job_id: id }));
+      },
+      async shortlist(proposalId, shortlisted) {
+        await run(sb.rpc('review_proposal', { p_proposal_id: proposalId, p_status: shortlisted ? 'shortlisted' : 'submitted' }));
+      },
+      async decline(proposalId) {
+        await run(sb.rpc('review_proposal', { p_proposal_id: proposalId, p_status: 'declined' }));
+      },
+      async hire(proposalId, price) {
+        return mapRequest(await run<any>(sb.rpc('hire_proposal', { p_proposal_id: proposalId, p_price: price }).single()));
+      },
+      async feed() {
+        await myTechnicianId();
+        return ((await run<any[]>(sb.rpc('technician_jobs'))) ?? []).map(mapJobListing);
+      },
+      async listing(id) {
+        await myTechnicianId();
+        const row = (await run<any[]>(sb.rpc('technician_jobs', { p_job_id: id })))?.[0];
+        return row ? mapJobListing(row) : null;
+      },
+      async propose(jobId, input) {
+        const d = validate(proposalInputSchema, input);
+        await run(
+          sb.rpc('submit_proposal', { p_job_id: jobId, p_price: d.price, p_start: d.start, p_duration_hours: d.durationHours, p_message: d.message }),
+        );
+      },
+      async withdraw(proposalId) {
+        await run(sb.rpc('withdraw_proposal', { p_proposal_id: proposalId }));
+      },
+      async sentProposals() {
+        await myTechnicianId();
+        const rows = await run<any[]>(sb.rpc('my_proposals'));
+        return (rows ?? []).map((r) => ({ ...mapProposal(r), job: mapJob(r.job) }));
+      },
+      subscribe: (onChange) => watchTables(['job_posts', 'proposals'], onChange),
+    },
+
+    services: {
+      async search(q) {
+        let query = sb.from('services').select(SERVICE_SELECT).eq('active', true);
+        if (q.specialty) query = query.eq('specialty', q.specialty);
+        const rows = await run<any[]>(query.order('orders_count', { ascending: false }).limit(200));
+        return (rows ?? [])
+          .flatMap((r) => serviceListing(r, q.center) ?? [])
+          .filter((s) => matchesText(q.text, s.title, s.description, s.technician.businessName))
+          .slice(0, q.limit ?? 60);
+      },
+      async get(id, center) {
+        return serviceListing(await run<any>(sb.from('services').select(SERVICE_SELECT).eq('id', id).maybeSingle()), center);
+      },
+      async byTechnician(technicianId) {
+        const rows = await run<any[]>(
+          sb.from('services').select('*').eq('technician_id', technicianId).eq('active', true).order('orders_count', { ascending: false }),
+        );
+        return (rows ?? []).map(mapService);
+      },
+      async order(serviceId, input) {
+        await requireUserId();
+        const { tier, ...d } = validate(serviceOrderSchema, input);
+        const row = await run<any>(
+          sb
+            .rpc('order_service', { p_service_id: serviceId, p_tier: tier, p_data: { ...d, placeLabel: input.placeLabel ?? placeLabelFor(d.location) } })
+            .single(),
+        );
+        return mapRequest(row);
+      },
+      async mine() {
+        const techId = await myTechnicianId();
+        const rows = await run<any[]>(sb.from('services').select('*').eq('technician_id', techId).order('created_at', { ascending: true }));
+        return (rows ?? []).map(mapService);
+      },
+      async save(input, id) {
+        const d = validate(serviceInputSchema, input);
+        return mapService(await run<any>(sb.rpc('save_service', { p_data: d, p_service_id: id ?? null }).single()));
+      },
+      async setActive(id, active) {
+        await run(sb.rpc('set_service_active', { p_service_id: id, p_active: active }));
+      },
+    },
+
+    messages: {
+      async conversations() {
+        await requireUserId();
+        return ((await run<any[]>(sb.rpc('my_conversations'))) ?? []).map(mapConversation);
+      },
+      async open(target) {
+        await requireUserId();
+        return run<string>(
+          sb.rpc('open_conversation', {
+            p_technician_id: 'technicianId' in target ? target.technicianId : null,
+            p_job_id: 'jobId' in target ? target.jobId : null,
+            p_request_id: 'requestId' in target ? target.requestId : null,
+          }),
+        );
+      },
+      async thread(id) {
+        await requireUserId();
+        const [conversations, rows] = await Promise.all([
+          run<any[]>(sb.rpc('my_conversations', { p_id: id })),
+          run<any[]>(sb.from('messages').select('*').eq('conversation_id', id).order('created_at', { ascending: false }).limit(200)),
+        ]);
+        const conversation = conversations?.[0];
+        return conversation ? { conversation: mapConversation(conversation), messages: (rows ?? []).map(mapMessage).reverse() } : null;
+      },
+      async send(id, body) {
+        await run(sb.rpc('send_message', { p_conversation_id: id, p_body: validate(messageBodySchema, body) }));
+      },
+      async markRead(id) {
+        await run(sb.rpc('mark_conversation_read', { p_conversation_id: id }));
+      },
+      subscribe: (onChange) => watchTables(['messages'], onChange),
     },
 
     requests: {
@@ -571,6 +753,16 @@ export function createSupabaseBackend(sb: SupabaseClient, opts: SupabaseBackendO
       async performance() {
         const rows = await run<any[]>(sb.rpc('admin_technician_performance'));
         return (rows ?? []).map(mapPerformance);
+      },
+      async team() {
+        const rows = await run<any[]>(sb.rpc('team_members'));
+        return (rows ?? []).map((r) => ({ userId: r.user_id, fullName: r.full_name ?? '', email: r.email ?? null, level: r.level, addedBy: r.added_by ?? null, addedAt: r.added_at ?? null }));
+      },
+      async setTeamLevel(email, level) {
+        await run(sb.rpc('set_team_level', { p_email: email.trim(), p_level: level }));
+      },
+      async removeFromTeam(userId) {
+        await run(sb.rpc('remove_from_team', { p_user_id: userId }));
       },
     },
   };

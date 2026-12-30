@@ -1,9 +1,11 @@
-import { MAX_ACTIVE_REQUESTS_PER_DRIVER, type RequestStatus, type UserRole } from '../../constants';
+import { MAX_ACTIVE_REQUESTS_PER_DRIVER, TEAM_LEVELS, type RequestStatus, type TeamLevel, type UserRole } from '../../constants';
 import { uuid, generateRequestCode } from '../../domain/codes';
 import { effectiveAvailability } from '../../domain/availability';
 import { coarsen, haversineKm, interpolate, placeLabelFor } from '../../domain/geo';
+import { shortName } from '../../domain/market';
 import { commissionFor, quoteTotal } from '../../domain/money';
 import { canTransition, isActive } from '../../domain/status';
+import { canChangeTeam, isTeamAdmin } from '../../domain/team';
 import {
   completeInputSchema,
   createRequestSchema,
@@ -35,6 +37,7 @@ import { BackendError } from '../errors';
 import type { KeyValueStorage } from '../storage';
 import type { OnyxBackend, Session } from '../types';
 import { computeAdminMetrics, computePerformance, computeProStats } from './metrics';
+import { createDemoMarket } from './market';
 import { DemoStore, type DemoDb } from './store';
 import type { ZodType } from 'zod';
 
@@ -84,6 +87,16 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
     if (p.role !== 'admin') throw new BackendError('forbidden');
     return p;
   };
+  /** Owners and admins: money and the team. */
+  const requireTeamAdmin = (): Profile => {
+    const p = requireAdmin();
+    if (!isTeamAdmin(p.teamLevel)) throw new BackendError('forbidden');
+    return p;
+  };
+  const requireTeamChange = (me: Profile, from: TeamLevel | null, to: TeamLevel | null) => {
+    if (!canChangeTeam(me.teamLevel, from, to)) throw new BackendError('forbidden');
+    if (from === 'owner' && to !== 'owner' && db().profiles.filter((p) => p.teamLevel === 'owner').length === 1) throw new BackendError('limit_reached', 'ONYX keeps at least one owner');
+  };
   const techById = (id: string | null) => (id ? (db().technicians.find((t) => t.id === id) ?? null) : null);
   const myTech = (): TechnicianPrivate | null => {
     const p = me();
@@ -110,10 +123,8 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
     if (!canTransition(r.status, to, actor)) throw new BackendError('invalid_transition', `${r.status} → ${to}`);
     r.status = to;
   };
-  const hasOtherActiveJobs = (t: TechnicianPrivate, exceptId: string) =>
-    db().requests.some((r) => r.technicianId === t.id && r.id !== exceptId && isActive(r.status));
   const freeUp = (t: TechnicianPrivate | null, requestId: string) => {
-    if (t && t.availability === 'busy' && !hasOtherActiveJobs(t, requestId)) {
+    if (t && t.availability === 'busy' && !market.hasActivePlannedJob(t.id, requestId)) {
       t.availability = 'available';
       t.availabilityUpdatedAt = iso();
     }
@@ -139,6 +150,8 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
     });
   };
 
+  const market = createDemoMarket({ store, delay, iso, requireMe, myTech, requireTech, techById, toPublic, log, validate, clone });
+
   const sessionFor = (p: Profile): Session => ({ userId: p.id, email: p.email, profile: clone(p) });
 
   // ── auth listeners ─────────────────────────────────────────────────────────
@@ -160,7 +173,7 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
 
   function simulateTick() {
     const d = db();
-    let changed = false;
+    let changed = market.tick(now().getTime());
     for (const r of d.requests) {
       if (!isActive(r.status) || r.createdAt < d.createdAt) continue;
       const assigned = techById(r.technicianId);
@@ -216,7 +229,13 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
           break;
         }
         case 'arrived': {
-          if (since(r.arrivedAt) > SIM.diagnoseMs) {
+          if (since(r.arrivedAt) > SIM.diagnoseMs && r.agreedPrice !== null) {
+            // The price is already agreed: work starts without a quote.
+            r.status = 'in_progress';
+            r.startedAt = iso();
+            log(r, 'started', 'technician');
+            changed = true;
+          } else if (since(r.arrivedAt) > SIM.diagnoseMs) {
             const previous = d.quotes.filter((q) => q.requestId === r.id);
             const template = QUOTE_TEMPLATES[r.category][0]!;
             // After a declined quote, come back 10% cheaper.
@@ -247,7 +266,7 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
         case 'in_progress':
           if (since(r.startedAt) > SIM.workMs) {
             const accepted = d.quotes.find((q) => q.requestId === r.id && q.status === 'accepted');
-            completeRequest(r, assigned, 'cash', accepted?.total ?? 7000);
+            completeRequest(r, assigned, 'cash', accepted?.total ?? r.agreedPrice ?? 7000);
             changed = true;
           }
           break;
@@ -277,6 +296,8 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
       createdAt: at,
     });
     t.jobsCompleted += 1;
+    const service = db().services.find((s) => s.id === r.serviceId);
+    if (service) service.ordersCount += 1;
     freeUp(t, r.id);
     log(r, 'completed', 'technician', { amount, method });
   }
@@ -321,6 +342,7 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
         const profile: Profile = {
           id: uuid(),
           role: 'driver',
+          teamLevel: null,
           fullName: data.fullName,
           email: data.email,
           phone: data.phone ?? null,
@@ -404,6 +426,7 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
               availability: 'offline',
             });
           }
+          market.forget(d, me.id, tech?.id ?? null);
           d.profiles = d.profiles.filter((p) => p.id !== me.id);
           d.sessionUserId = null;
         });
@@ -486,12 +509,16 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
       },
     },
 
+    jobs: market.jobs,
+    services: market.services,
+    messages: market.messages,
+
     requests: {
       async create(input) {
         const p = requireMe();
         const data = validate(createRequestSchema, input);
         await delay();
-        const active = db().requests.filter((r) => r.driverId === p.id && isActive(r.status)).length;
+        const active = db().requests.filter((r) => r.driverId === p.id && r.source === 'sos' && isActive(r.status)).length;
         if (active >= MAX_ACTIVE_REQUESTS_PER_DRIVER) throw new BackendError('limit_reached');
         if (data.requestedTechnicianId) {
           const t = techById(data.requestedTechnicianId);
@@ -507,6 +534,11 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
           requestedTechnicianId: data.requestedTechnicianId ?? null,
           technicianId: null,
           status: 'pending',
+          source: 'sos',
+          title: null,
+          agreedPrice: null,
+          jobPostId: null,
+          serviceId: null,
           category: data.category,
           description: data.description,
           urgency: data.urgency,
@@ -592,12 +624,11 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
           if (r.status !== 'completed' || !r.technicianId) throw new BackendError('invalid_transition');
           if (d.reviews.some((x) => x.requestId === r.id)) throw new BackendError('conflict');
           const t = techById(r.technicianId)!;
-          const parts = p.fullName.trim().split(/\s+/);
           d.reviews.push({
             id: uuid(),
             requestId: r.id,
             technicianId: t.id,
-            reviewerName: parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]![0]}.` : (parts[0] ?? ''),
+            reviewerName: shortName(p.fullName),
             rating: data.rating,
             comment: data.comment ?? null,
             tags: data.tags,
@@ -624,6 +655,7 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
         const p = requireMe();
         const data = validate(technicianInputSchema, input);
         await delay();
+        if (p.role === 'admin') throw new BackendError('forbidden', 'Team members have no listing');
         if (myTech()) throw new BackendError('conflict', 'Listing already exists');
         const at = iso();
         const t: TechnicianPrivate = {
@@ -763,6 +795,8 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
               approxLocation: coarsen(r.location),
               distanceKm: Math.round(km * 10) / 10,
               isDirect: r.requestedTechnicianId === t.id,
+              title: r.title,
+              agreedPrice: r.agreedPrice,
               createdAt: r.createdAt,
             }),
           )
@@ -799,8 +833,10 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
           r.acceptedAt = iso();
           const minutes = (Date.now() - new Date(r.createdAt).getTime()) / 60000;
           t.avgResponseMinutes = Math.round(t.avgResponseMinutes === null ? minutes : t.avgResponseMinutes * 0.8 + minutes * 0.2);
-          t.availability = 'busy';
-          t.availabilityUpdatedAt = iso();
+          if (r.source === 'sos') {
+            t.availability = 'busy';
+            t.availabilityUpdatedAt = iso();
+          }
           log(r, 'accepted', 'technician', { technicianName: t.businessName });
         });
       },
@@ -813,7 +849,13 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
           if (!d.declines.some((x) => x.requestId === r.id && x.technicianId === t.id)) {
             d.declines.push({ requestId: r.id, technicianId: t.id });
           }
-          if (r.requestedTechnicianId === t.id) {
+          if (r.requestedTechnicianId === t.id && r.source === 'service') {
+            // Nobody else sells this service: the order ends here.
+            r.status = 'cancelled';
+            r.cancelledAt = iso();
+            r.cancelledBy = 'technician';
+            log(r, 'cancelled', 'technician', { technicianName: t.businessName });
+          } else if (r.requestedTechnicianId === t.id) {
             r.requestedTechnicianId = null;
             log(r, 'declined', 'technician', { technicianName: t.businessName });
           }
@@ -824,7 +866,8 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
         await delay();
         store.mutate((d) => {
           const r = requestById(id);
-          if (r.technicianId !== t.id) throw new BackendError('forbidden');
+          // Agreed work can be cancelled, not handed to somebody else.
+          if (r.technicianId !== t.id || r.source !== 'sos') throw new BackendError('forbidden');
           move(r, 'pending', 'technician');
           r.technicianId = null;
           r.requestedTechnicianId = null;
@@ -860,6 +903,8 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
           const at = iso();
           if (status === 'en_route') {
             r.enRouteAt = at;
+            t.availability = 'busy';
+            t.availabilityUpdatedAt = at;
             log(r, 'en_route', 'technician');
           } else if (status === 'arrived') {
             r.arrivedAt = at;
@@ -952,9 +997,10 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
 
     admin: {
       async metrics() {
-        requireAdmin();
+        const me = requireAdmin();
         await delay();
-        return computeAdminMetrics(db());
+        const metrics = computeAdminMetrics(db());
+        return isTeamAdmin(me.teamLevel) ? metrics : { ...metrics, revenue: null };
       },
       async technicians(status) {
         requireAdmin();
@@ -966,10 +1012,11 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
         );
       },
       async technician(id) {
-        requireAdmin();
+        const me = requireAdmin();
         await delay();
         const t = techById(id);
         if (!t) return null;
+        const performance = computePerformance(db(), t);
         return clone({
           technician: t,
           documents: db().documents.filter((x) => x.technicianId === id),
@@ -977,7 +1024,7 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
             .reviews.filter((r) => r.technicianId === id)
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
             .slice(0, 10),
-          performance: computePerformance(db(), t),
+          performance: isTeamAdmin(me.teamLevel) ? performance : { ...performance, revenue30d: null },
         });
       },
       async setVerification(id, status, note) {
@@ -1025,12 +1072,12 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
         });
       },
       async payments() {
-        requireAdmin();
+        requireTeamAdmin();
         await delay();
         return clone(db().payments.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
       },
       async settleCommission(paymentId) {
-        requireAdmin();
+        requireTeamAdmin();
         await delay();
         store.mutate((d) => {
           const p = d.payments.find((x) => x.id === paymentId);
@@ -1044,12 +1091,49 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
         return clone(db().reviews.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
       },
       async performance() {
-        requireAdmin();
+        const money = isTeamAdmin(requireAdmin().teamLevel);
         await delay();
         return db()
           .technicians.filter((t) => t.verificationStatus === 'verified')
-          .map((t) => computePerformance(db(), t))
-          .sort((a, b) => b.revenue30d - a.revenue30d || b.jobsCompleted30d - a.jobsCompleted30d);
+          .map((t) => ({ ...computePerformance(db(), t), ...(money ? {} : { revenue30d: null }) }))
+          .sort((a, b) => (b.revenue30d ?? 0) - (a.revenue30d ?? 0) || b.jobsCompleted30d - a.jobsCompleted30d);
+      },
+      // Same rules as team_members(), set_team_level() and remove_from_team() in SQL.
+      async team() {
+        requireTeamAdmin();
+        await delay();
+        return db()
+          .profiles.filter((p) => p.teamLevel !== null)
+          .sort((a, b) => TEAM_LEVELS.indexOf(a.teamLevel!) - TEAM_LEVELS.indexOf(b.teamLevel!) || a.fullName.localeCompare(b.fullName))
+          .map((p) => {
+            const added = db().teamAdded[p.id];
+            return { userId: p.id, fullName: p.fullName, email: p.email, level: p.teamLevel!, addedBy: profileOf(added?.by ?? null)?.fullName ?? null, addedAt: added?.at ?? null };
+          });
+      },
+      async setTeamLevel(email, level) {
+        const me = requireTeamAdmin();
+        await delay();
+        store.mutate((d) => {
+          const target = d.profiles.find((p) => p.email?.toLowerCase() === email.trim().toLowerCase());
+          if (!target) throw new BackendError('not_found');
+          if (d.technicians.some((t) => t.userId === target.id)) throw new BackendError('conflict', 'A technician account');
+          requireTeamChange(me, target.teamLevel, level);
+          if (target.teamLevel === null) d.teamAdded[target.id] = { by: me.id, at: iso() };
+          target.role = 'admin';
+          target.teamLevel = level;
+        });
+      },
+      async removeFromTeam(userId) {
+        const me = requireTeamAdmin();
+        await delay();
+        store.mutate((d) => {
+          const target = d.profiles.find((p) => p.id === userId && p.teamLevel !== null);
+          if (!target) throw new BackendError('not_found');
+          requireTeamChange(me, target.teamLevel, null);
+          target.role = 'driver';
+          target.teamLevel = null;
+          delete d.teamAdded[userId];
+        });
       },
     },
   };

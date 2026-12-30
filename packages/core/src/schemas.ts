@@ -4,10 +4,15 @@ import {
   CORRIDOR_IDS,
   DOCUMENT_KINDS,
   ISSUE_CATEGORIES,
+  JOB_TIMINGS,
   LOCALES,
+  MAX_PRICE,
+  MIN_PRICE,
   PAYMENT_METHODS,
+  PROPOSAL_STARTS,
   QUOTE_ITEM_KINDS,
   REVIEW_TAGS,
+  SERVICE_TIERS,
   SPECIALTIES,
   URGENCY_LEVELS,
   VEHICLE_TYPES,
@@ -140,6 +145,70 @@ export const profilePatchSchema = z.object({
   defaultVehicle: vehicleSchema.nullable().optional(),
 });
 export type ProfilePatch = z.input<typeof profilePatchSchema>;
+
+// ── marketplace ──────────────────────────────────────────────────────────────
+
+export const priceSchema = z
+  .number({ message: 'required' })
+  .int({ message: 'invalid_price' })
+  .min(MIN_PRICE, { message: 'invalid_price' })
+  .max(MAX_PRICE, { message: 'invalid_price' });
+
+const durationSchema = z.number({ message: 'required' }).int().min(1).max(720);
+
+/** Where to come, and who to ask for. Shared by job posts and service orders. */
+const visitSchema = z.object({
+  vehicle: vehicleSchema,
+  location: geoPointSchema,
+  landmark: trimmed(3, 200),
+  contactName: trimmed(2, 80),
+  contactPhone: phoneSchema,
+});
+
+export const jobInputSchema = visitSchema.extend({
+  title: trimmed(8, 90),
+  description: trimmed(20, 1000),
+  specialty: z.enum(SPECIALTIES),
+  budget: priceSchema.nullable(),
+  timing: z.enum(JOB_TIMINGS),
+});
+export type JobInput = z.input<typeof jobInputSchema>;
+
+export const proposalInputSchema = z.object({
+  price: priceSchema,
+  start: z.enum(PROPOSAL_STARTS),
+  durationHours: durationSchema,
+  message: trimmed(20, 1000),
+});
+export type ProposalInput = z.input<typeof proposalInputSchema>;
+
+export const serviceTierSchema = z.object({
+  id: z.enum(SERVICE_TIERS),
+  title: trimmed(3, 60),
+  price: priceSchema,
+  durationHours: durationSchema,
+  includes: z.array(trimmed(2, 80)).min(1, { message: 'service_includes' }).max(6),
+});
+
+export const serviceInputSchema = z.object({
+  title: trimmed(8, 80),
+  description: trimmed(20, 1200),
+  specialty: z.enum(SPECIALTIES),
+  tiers: z
+    .array(serviceTierSchema)
+    .min(1)
+    .max(SERVICE_TIERS.length)
+    .refine((tiers) => new Set(tiers.map((t) => t.id)).size === tiers.length, { message: 'invalid' }),
+});
+export type ServiceInput = z.input<typeof serviceInputSchema>;
+
+export const serviceOrderSchema = visitSchema.extend({
+  tier: z.enum(SERVICE_TIERS),
+  note: z.string().trim().max(500, { message: 'too_long' }).default(''),
+});
+export type ServiceOrderInput = z.input<typeof serviceOrderSchema>;
+
+export const messageBodySchema = trimmed(1, 1000);
 
 // Phone keyboards often add a space after an address: trim before checking it.
 const emailSchema = z.string().trim().pipe(z.email({ message: 'invalid_email' }));

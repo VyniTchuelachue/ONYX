@@ -1,14 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import type { UserRole } from '@onyx/core';
 import { useI18n } from '@/lib/i18n';
 import { useBackend } from '@/lib/backend';
 import { useSession } from '@/lib/session';
 import { errorMessage } from '@/lib/errors';
-import { homeFor, safeNext } from '@/lib/redirects';
+import { safeNext, useEnter } from '@/lib/redirects';
 import { isDemo } from '@/lib/config';
 import { Field, Input, PasswordInput } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
@@ -27,7 +27,6 @@ export default function SignInPage() {
 
 function SignIn() {
   const { t } = useI18n();
-  const router = useRouter();
   const params = useSearchParams();
   const backend = useBackend();
   const next = safeNext(params.get('next'));
@@ -38,14 +37,15 @@ function SignIn() {
   // Signed up but never typed the emailed code: finish that step here.
   const [confirmFor, setConfirmFor] = useState<string | null>(null);
 
-  const go = (role: UserRole) => router.replace(next ?? homeFor(role));
+  const enter = useEnter();
+  const go = (role: UserRole) => enter(role, next);
 
   // Already signed in, e.g. arriving from the email confirmation link: carry on.
   const session = useSession();
   const signedInRole = session.status === 'signed-in' ? session.session.profile.role : null;
   useEffect(() => {
-    if (signedInRole) router.replace(next ?? homeFor(signedInRole));
-  }, [signedInRole, next, router]);
+    if (signedInRole) void enter(signedInRole, next);
+  }, [signedInRole, next, enter]);
 
   const submit = async () => {
     if (!backend) return;
@@ -53,7 +53,7 @@ function SignIn() {
     setError(null);
     try {
       const session = await backend.auth.signIn({ email, password });
-      go(session.profile.role);
+      await go(session.profile.role);
     } catch (e) {
       if (isBackendError(e) && e.code === 'email_not_confirmed') setConfirmFor(email.trim());
       else if (isBackendError(e) && e.code === 'not_found') setError(t('auth.profileMissing'));
@@ -84,7 +84,7 @@ function SignIn() {
             {(p) => <PasswordInput {...p} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />}
           </Field>
           <div className="mt-2 text-right">
-            <Link href="/auth/forgot-password" className="text-[14px] font-medium text-gold-bright hover:underline">
+            <Link href="/auth/forgot-password" className="text-[14px] font-medium text-brand hover:underline">
               {t('auth.forgotPassword')}
             </Link>
           </div>
@@ -100,14 +100,14 @@ function SignIn() {
       </form>
       <p className="mt-5 text-center text-[15px] text-ink-3">
         {t('auth.noAccount')}{' '}
-        <Link href={`/auth/sign-up${next ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-medium text-gold-bright hover:underline">
+        <Link href={`/auth/sign-up${next ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-medium text-brand hover:underline">
           {t('auth.signUp')}
         </Link>
       </p>
 
       {isDemo && (
         <section className="mt-10 border-t border-line pt-8">
-          <h2 className="font-wide text-[17px] font-semibold text-ink">{t('auth.demoTitle')}</h2>
+          <h2 className="text-[17px] font-semibold text-ink">{t('auth.demoTitle')}</h2>
           <p className="mt-1 text-[14px] text-ink-3">{t('auth.demoIntro')}</p>
           <DemoRolePicker className="mt-4" onDone={(role) => go(role)} />
         </section>

@@ -9,8 +9,8 @@ import {
   type QueryKey,
 } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import type { RequestStatus, VerificationStatus } from '@onyx/core';
-import type { NearbyQuery, OnyxBackend } from '@onyx/core/backend';
+import { DOUALA_CENTER, type GeoPoint, type RequestStatus, type VerificationStatus } from '@onyx/core';
+import { isBackendError, type NearbyQuery, type OnyxBackend, type ServiceQuery } from '@onyx/core/backend';
 import { useBackend } from './backend';
 import { useSession } from './session';
 import { useI18n } from './i18n';
@@ -49,6 +49,40 @@ export function useTechnicianReviews(id: string | null) {
   return useQuery({
     queryKey: ['directory', 'reviews', id],
     queryFn: () => backend!.directory.reviews(id!, 20),
+    enabled: !!backend && !!id,
+    staleTime: 60_000,
+  });
+}
+
+export function useServices(query: ServiceQuery | null) {
+  const backend = useBackend();
+  const key = query ? { ...query, center: { lat: round(query.center.lat), lng: round(query.center.lng) } } : null;
+  return useQuery({
+    queryKey: ['directory', 'services', key],
+    queryFn: () => backend!.services.search(key!),
+    enabled: !!backend && !!key,
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useService(id: string, center: GeoPoint | null) {
+  const backend = useBackend();
+  const from = center ?? DOUALA_CENTER;
+  return useQuery({
+    queryKey: ['directory', 'service', id, round(from.lat), round(from.lng)],
+    queryFn: () => backend!.services.get(id, { lat: from.lat, lng: from.lng }),
+    enabled: !!backend,
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useTechnicianServices(id: string | null) {
+  const backend = useBackend();
+  return useQuery({
+    queryKey: ['directory', 'technician-services', id],
+    queryFn: () => backend!.services.byTechnician(id!),
     enabled: !!backend && !!id,
     staleTime: 60_000,
   });
@@ -114,6 +148,45 @@ export function useRequestDetail(id: string | null) {
     },
   });
   useLiveInvalidation(key, backend && id ? (cb) => backend.requests.subscribe(id, cb) : null);
+  return query;
+}
+
+/** Signed-in marketplace data, refreshed when jobs or proposals change. */
+function useMarketQuery<T>(parts: unknown[], fn: (b: OnyxBackend) => Promise<T>, enabled = true) {
+  const backend = useBackend();
+  const key = useMeKey('market', ...parts);
+  const query = useQuery({ queryKey: key ?? ['me', 'none'], queryFn: () => fn(backend!), enabled: !!backend && !!key && enabled });
+  useLiveInvalidation(enabled ? key : null, backend ? (cb) => backend.jobs.subscribe(cb) : null);
+  return query;
+}
+
+/** Jobs the signed-in client has posted. */
+export const useMyPosts = () => useMarketQuery(['posts'], (b) => b.jobs.listMine());
+export const useMyPost = (id: string) => useMarketQuery(['post', id], (b) => b.jobs.get(id));
+/** Open jobs a professional can answer. */
+export const useWorkFeed = (enabled = true) => useMarketQuery(['feed'], (b) => b.jobs.feed(), enabled);
+export const useWorkListing = (id: string) => useMarketQuery(['listing', id], (b) => b.jobs.listing(id));
+export const useSentProposals = () => useMarketQuery(['proposals'], (b) => b.jobs.sentProposals());
+
+export function useMyServices(enabled = true) {
+  const backend = useBackend();
+  const key = useMeKey('pro', 'services');
+  return useQuery({ queryKey: key ?? ['me', 'none'], queryFn: () => backend!.services.mine(), enabled: !!backend && !!key && enabled });
+}
+
+export function useConversations() {
+  const backend = useBackend();
+  const key = useMeKey('messages', 'list');
+  const query = useQuery({ queryKey: key ?? ['me', 'none'], queryFn: () => backend!.messages.conversations(), enabled: !!backend && !!key });
+  useLiveInvalidation(key, backend ? (cb) => backend.messages.subscribe(cb) : null);
+  return query;
+}
+
+export function useThread(id: string) {
+  const backend = useBackend();
+  const key = useMeKey('messages', 'thread', id);
+  const query = useQuery({ queryKey: key ?? ['me', 'none'], queryFn: () => backend!.messages.thread(id), enabled: !!backend && !!key });
+  useLiveInvalidation(key, backend ? (cb) => backend.messages.subscribe(cb) : null);
   return query;
 }
 
@@ -207,6 +280,7 @@ export const useAdminRequests = (filter: RequestStatus | 'active' | null) =>
 export const useAdminRequest = (id: string | null) => useAdminQuery(['request', id], (b) => b.admin.request(id!), !!id);
 export const useAdminPayments = () => useAdminQuery(['payments'], (b) => b.admin.payments());
 export const useAdminReviews = () => useAdminQuery(['reviews'], (b) => b.admin.reviews());
+export const useAdminTeam = () => useAdminQuery(['team'], (b) => b.admin.team());
 export const useAdminPerformance = () => useAdminQuery(['performance'], (b) => b.admin.performance());
 
 /* ── Mutations ─────────────────────────────────────────────────────────── */
@@ -234,6 +308,8 @@ export function useAction<TInput, TResult>(
       void queryClient.invalidateQueries({ queryKey: ['directory'] });
     },
     onError: (error) => {
+      // Something changed elsewhere in the meantime: show it as it is now.
+      if (isBackendError(error) && error.code === 'conflict') void queryClient.invalidateQueries({ queryKey: ['me'] });
       if (!options.silentError) toast.error(errorMessage(t, error));
     },
   });

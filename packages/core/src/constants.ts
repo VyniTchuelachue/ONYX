@@ -12,6 +12,10 @@ export const DEFAULT_LOCALE: Locale = 'fr';
 export const USER_ROLES = ['driver', 'technician', 'admin'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
+/** Levels inside the ONYX team (the `admin` role), highest first. */
+export const TEAM_LEVELS = ['owner', 'admin', 'manager'] as const;
+export type TeamLevel = (typeof TEAM_LEVELS)[number];
+
 export const SPECIALTIES = [
   'mechanic',
   'electrical',
@@ -137,3 +141,44 @@ export const OFFLINE_PACK_RADIUS_KM = 320;
 export const MAX_ACTIVE_REQUESTS_PER_DRIVER = 2;
 
 export const DOUALA_CENTER = { lat: 4.04294, lng: 9.7062 } as const;
+
+// ── marketplace ──────────────────────────────────────────────────────────────
+
+/** Where a request comes from: an urgent call, a hired proposal, or a fixed-price service. */
+export const REQUEST_SOURCES = ['sos', 'job', 'service'] as const;
+export type RequestSource = (typeof REQUEST_SOURCES)[number];
+
+export const JOB_STATUSES = ['open', 'hired', 'closed'] as const;
+export type JobStatus = (typeof JOB_STATUSES)[number];
+
+/** When the client wants the work done. */
+export const JOB_TIMINGS = ['asap', 'this_week', 'flexible'] as const;
+export type JobTiming = (typeof JOB_TIMINGS)[number];
+
+export const PROPOSAL_STATUSES = ['submitted', 'shortlisted', 'accepted', 'declined', 'withdrawn'] as const;
+export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
+
+/** When the professional can start. */
+export const PROPOSAL_STARTS = ['today', 'tomorrow', 'this_week'] as const;
+export type ProposalStart = (typeof PROPOSAL_STARTS)[number];
+
+export const SERVICE_TIERS = ['basic', 'standard', 'premium'] as const;
+export type ServiceTierId = (typeof SERVICE_TIERS)[number];
+
+/** Limits that keep the marketplace readable. Mirror SQL. */
+export const MAX_OPEN_JOBS_PER_CLIENT = 5;
+export const MAX_SERVICES_PER_TECHNICIAN = 8;
+export const MIN_PRICE = 500;
+export const MAX_PRICE = 10_000_000;
+
+/** The request category a planned job is filed under (statistics, icons). Mirrors `public.specialty_category()`. */
+export const SPECIALTY_CATEGORY: Record<Specialty, IssueCategory> = {
+  mechanic: 'engine',
+  electrical: 'electrical',
+  tires: 'flat_tire',
+  towing: 'other',
+  battery: 'battery',
+  diagnostics: 'warning_light',
+  ac: 'other',
+  bodywork: 'other',
+};

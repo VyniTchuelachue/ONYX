@@ -18,7 +18,7 @@ const reachedAt = (r: ServiceRequest, m: Milestone): string | null =>
 
 /**
  * The job as a stretch of road: each milestone is a marker on the centre line, the
- * travelled part is painted gold, the road ahead is dim.
+ * travelled part is painted green, the road ahead is dim.
  */
 export function StatusRoad({ request, className }: { request: ServiceRequest; className?: string }) {
   const { t } = useI18n();
@@ -40,7 +40,7 @@ export function StatusRoad({ request, className }: { request: ServiceRequest; cl
                 aria-hidden="true"
                 className={cn(
                   'absolute top-7 bottom-1 left-[13px] w-[3px] rounded-full',
-                  i < current ? 'road-dashes' : 'bg-[repeating-linear-gradient(to_bottom,var(--color-line-strong)_0_9px,transparent_9px_18px)]',
+                  i < current ? 'bg-brand' : 'bg-line',
                 )}
               />
             )}
@@ -48,16 +48,16 @@ export function StatusRoad({ request, className }: { request: ServiceRequest; cl
               aria-hidden="true"
               className={cn(
                 'relative z-10 grid size-[29px] shrink-0 place-items-center rounded-full',
-                passed && 'bg-gold text-onyx',
-                isCurrent && 'gem-ring bg-surface-1',
-                !passed && !isCurrent && 'border border-line-strong bg-onyx',
+                passed && 'bg-brand text-white',
+                isCurrent && 'border-2 border-brand bg-white',
+                !passed && !isCurrent && 'border border-line-strong bg-white',
               )}
             >
               {passed && <Check className="size-4" strokeWidth={3} />}
               {isCurrent && (
                 <>
-                  <span className="absolute size-3 rounded-full bg-gold-bright/40 animate-pulse-ring" />
-                  <span className="size-2.5 rounded-full bg-gold-bright" />
+                  <span className="absolute size-3 rounded-full bg-brand/40 animate-pulse-ring" />
+                  <span className="size-2.5 rounded-full bg-brand" />
                 </>
               )}
             </span>

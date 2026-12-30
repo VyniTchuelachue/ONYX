@@ -2,48 +2,49 @@
 
 /*
  * ONYX design tokens.
- * Black is the brand's ground (true #000, kind to OLED screens at night); muted gold
- * carries actions and the road motif; the gem's blue and violet are reserved for the
- * assistant and live states. Text is a warm white so gold never looks muddy beside it.
+ * White page, near-black green ink, and one accent: the green of Cameroon's flag, for
+ * actions and links. Photos bring the colour. Gold is only ever a rating star.
  */
 @theme {
-  --color-onyx: #000000;
-  --color-surface-1: #0d0d0e;
-  --color-surface-2: #161618;
-  --color-surface-3: #222225;
-  --color-line: rgb(255 255 255 / 0.08);
-  --color-line-strong: rgb(255 255 255 / 0.16);
+  --color-surface-1: #ffffff;
+  --color-surface-2: #f3f6f4;
+  --color-surface-3: #e5ebe7;
+  --color-line: #dfe5e1;
+  --color-line-strong: #c2ccc6;
 
-  --color-ink: #f4f1ea;
-  --color-ink-2: #b4aea1;
-  --color-ink-3: #827c72;
+  --color-ink: #16201c;
+  --color-ink-2: #44504a;
+  --color-ink-3: #64706a;
+  --color-night: #16201c;
 
-  --color-gold: #c6a668;
-  --color-gold-bright: #ecca7c;
-  --color-gold-deep: #8d713f;
-  --color-blue: #2a82ff;
-  --color-blue-soft: #74b0ff;
-  --color-violet: #9b30ff;
-  --color-violet-soft: #c08cff;
-  --color-ok: #43d392;
-  --color-danger: #ff5a4e;
-  --color-danger-soft: #ff958c;
+  --color-brand: #007a5e;
+  --color-brand-dark: #00604a;
+  --color-brand-tint: #e4f3ee;
+  --color-star: #e09200;
+  --color-warn: #8a5300;
+  --color-warn-tint: #fdf2dc;
+  --color-blue: #2563d9;
+  --color-blue-soft: #1c4fb4;
+  --color-violet: #6d4bd8;
+  --color-violet-soft: #573ab8;
+  --color-ok: #007a5e;
+  --color-danger: #d5322b;
+  --color-danger-soft: #b3261e;
 
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: var(--font-host), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   --radius-xs: 6px;
-  --radius-sm: 9px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 22px;
-  --radius-2xl: 30px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 28px;
 
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 
   --animate-pulse-ring: pulse-ring 2.4s var(--ease-out-quint) infinite;
   --animate-shimmer: shimmer 1.6s linear infinite;
-  --animate-gem-spin: gem-spin 6s linear infinite;
 
   @keyframes pulse-ring {
     0% {
@@ -57,42 +58,29 @@
   }
   @keyframes shimmer {
     from {
-      background-position: -200% 0;
-    }
-    to {
       background-position: 200% 0;
     }
-  }
-  @keyframes gem-spin {
     to {
-      --gem-angle: 360deg;
+      background-position: -200% 0;
     }
   }
-}
-
-@property --gem-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 200deg;
 }
 
 :root {
-  --gem-stops: #f3cc72, #c99328 12%, #9a0dfd 32%, #3b0096 44%, #0049d1 58%, #0aa7fc 72%, #0070fe 84%, #f3cc72;
-  --gem-linear: linear-gradient(115deg, #f3cc72 0%, #b07ae8 38%, #3e7bff 72%, #0aa7fc 100%);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 @layer base {
   html {
-    color-scheme: dark;
-    background: var(--color-onyx);
+    color-scheme: light;
+    background: #fff;
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
   }
 
   body {
-    background: var(--color-onyx);
+    background: #fff;
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 16px;
@@ -104,12 +92,12 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-gold-bright);
+    outline: 2px solid var(--color-brand);
     outline-offset: 2px;
   }
 
   ::selection {
-    background: rgb(198 166 104 / 0.35);
+    background: #bfe5d8;
     color: var(--color-ink);
   }
 
@@ -141,15 +129,11 @@
   }
 }
 
-/* Archivo's width axis carries the display voice: wide like the ONYX wordmark. */
+/* Headlines: tight and confident. */
 @utility font-display {
-  font-stretch: 125%;
-  letter-spacing: -0.012em;
-  font-weight: 650;
-}
-
-@utility font-wide {
-  font-stretch: 112%;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 
 @utility tabular {
@@ -169,54 +153,6 @@
   &::-webkit-scrollbar {
     display: none;
   }
-}
-
-/* A hairline border painted with the gem's colours. */
-@utility gem-ring {
-  position: relative;
-  isolation: isolate;
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    padding: 1.5px;
-    border-radius: inherit;
-    background: conic-gradient(from var(--gem-angle), var(--gem-stops));
-    mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask-composite: exclude;
-    pointer-events: none;
-    z-index: 1;
-  }
-}
-
-@utility gem-fill {
-  background: conic-gradient(from var(--gem-angle), var(--gem-stops));
-}
-
-@utility gem-text {
-  background: var(--gem-linear);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/* The road's centre line: the structural motif for progress. */
-@utility road-dashes {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    var(--color-gold) 0 9px,
-    transparent 9px 18px
-  );
-}
-
-@utility road-dashes-x {
-  background-image: repeating-linear-gradient(
-    to right,
-    var(--color-gold) 0 9px,
-    transparent 9px 18px
-  );
 }
 
 @utility skeleton {
@@ -245,8 +181,7 @@ dialog.onyx-sheet {
 }
 
 dialog.onyx-sheet::backdrop {
-  background: rgb(0 0 0 / 0.66);
-  backdrop-filter: blur(3px);
+  background: rgb(22 32 28 / 0.5);
 }
 
 dialog.onyx-sheet[open] > .sheet-panel {
@@ -298,19 +233,20 @@ dialog.onyx-sheet[open]::backdrop {
   }
 }
 
-/* ── Leaflet, dressed for the dark ──────────────────────────────────────── */
+/* ── Leaflet ────────────────────────────────────────────────────────────── */
 .leaflet-container {
-  background: #0b0b0c !important;
+  background: var(--color-surface-2) !important;
   font-family: var(--font-sans) !important;
+  z-index: 0;
 }
 
-/* Light OpenStreetMap tiles, turned into a night map that matches the interface. */
-.onyx-map--darken .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.55);
+/* OpenStreetMap tiles, quieter so the pins stand out. */
+.leaflet-tile-pane {
+  filter: saturate(0.6) contrast(0.95);
 }
 
 .leaflet-control-attribution {
-  background: rgb(0 0 0 / 0.6) !important;
+  background: rgb(255 255 255 / 0.85) !important;
   color: var(--color-ink-3) !important;
   font-size: 10px !important;
   border-radius: 6px 0 0 0;
@@ -321,7 +257,7 @@ dialog.onyx-sheet[open]::backdrop {
 }
 
 .leaflet-bar a {
-  background: var(--color-surface-2) !important;
+  background: #fff !important;
   color: var(--color-ink) !important;
   border-color: var(--color-line) !important;
 }
@@ -350,33 +286,32 @@ body:has(dialog[open]) {
 }
 
 .onyx-pin--tech i {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   background: var(--color-ink-3);
   box-shadow:
-    0 0 0 3px #000,
-    0 0 0 4px rgb(255 255 255 / 0.25);
+    0 0 0 3px #fff,
+    0 1px 6px 3px rgb(22 32 28 / 0.3);
   transition: transform 160ms var(--ease-out-quint);
 }
 
 .onyx-pin--tech.is-available i {
-  background: var(--color-gold);
+  background: var(--color-brand);
 }
 
 .onyx-pin--tech.is-selected i {
-  width: 20px;
-  height: 20px;
-  background: var(--color-gold-bright);
-  box-shadow:
-    0 0 0 3px #000,
-    0 0 0 5px var(--color-gold-bright);
+  width: 24px;
+  height: 24px;
+  background: var(--color-ink);
 }
 
 .onyx-pin--driver i,
 .onyx-pin--live i {
-  width: 14px;
-  height: 14px;
-  box-shadow: 0 0 0 3px #000;
+  width: 16px;
+  height: 16px;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 1px 6px 3px rgb(22 32 28 / 0.3);
 }
 
 .onyx-pin--driver i {
@@ -384,23 +319,33 @@ body:has(dialog[open]) {
 }
 
 .onyx-pin--live i {
-  background: var(--color-gold-bright);
+  background: var(--color-brand);
 }
 
 .onyx-pin--driver::before,
 .onyx-pin--live::before {
   content: '';
   position: absolute;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 9999px;
   animation: var(--animate-pulse-ring);
 }
 
 .onyx-pin--driver::before {
-  background: rgb(42 130 255 / 0.45);
+  background: rgb(37 99 217 / 0.4);
 }
 
 .onyx-pin--live::before {
-  background: rgb(236 202 124 / 0.45);
+  background: rgb(0 122 94 / 0.4);
+}
+
+/* FAQ and other native disclosures. */
+summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
 }

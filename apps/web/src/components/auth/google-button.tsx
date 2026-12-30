@@ -47,7 +47,7 @@ export function GoogleButton({ redirectPath, className }: { redirectPath?: strin
         }
       }}
       className={cn(
-        'flex h-12 w-full items-center justify-center gap-3 rounded-md border border-[#8E918F] bg-[#131314] text-[15px] font-medium text-[#E3E3E3] transition-colors hover:bg-[#1e1f20] disabled:opacity-60',
+        'flex h-12 w-full items-center justify-center gap-3 rounded-full border border-[#747775] bg-white text-[15px] font-medium text-[#1f1f1f] transition-colors hover:bg-surface-2 disabled:opacity-60',
         className,
       )}
     >

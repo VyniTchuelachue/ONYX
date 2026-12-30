@@ -28,6 +28,7 @@ const SUPABASE_STUBS = `
   create table auth.users (
     id uuid primary key,
     email text,
+    email_confirmed_at timestamptz default now(),
     raw_user_meta_data jsonb,
     created_at timestamptz default now()
   );
@@ -149,7 +150,7 @@ async function main() {
   const newTechUser = await createUser('lionel@example.cm', 'Lionel Kotto');
   const adminUser = await createUser('ops@example.cm', 'Ops');
   await db.query(`update public.technicians set user_id = $1 where id = $2`, [techUser, TECH1]);
-  await db.query(`update public.profiles set role = 'admin' where id = $1`, [adminUser]);
+  await db.query(`select public.make_owner('OPS@example.cm')`);
 
   console.log('\nProfiles');
   const profile = await as(driverA, `select * from public.profiles`);
@@ -349,6 +350,167 @@ async function main() {
   ]);
   const googleProfile = (await as(googleUser, `select full_name, locale, role, phone from public.profiles`))[0]!;
   ok(googleProfile.full_name === 'Awa Ngo' && googleProfile.locale === 'en' && googleProfile.role === 'driver' && googleProfile.phone === null, 'a Google account gets a profile with its name and language');
+
+  console.log('\nMarketplace: jobs and proposals');
+  const client = await createUser('carine@example.cm', 'Carine Mbappe');
+  const tech2User = await createUser('sylvie@example.cm', 'Sylvie Talla');
+  const TECH2 = '00000000-0000-4000-8000-000000000002';
+  await db.query(`update public.technicians set user_id = $1 where id = $2`, [tech2User, TECH2]);
+  await db.query(`update public.profiles set role = 'technician' where id = $1`, [tech2User]);
+  const visit = {
+    vehicle: { type: 'car', make: 'Toyota', plate: 'LT 123 AB' },
+    location: { lat: 4.0531, lng: 9.7002 },
+    landmark: 'Face à la pharmacie',
+    placeLabel: 'Akwa, Douala',
+    contactName: 'Carine Mbappe',
+    contactPhone: '+237699112233',
+  };
+  const jobData = { ...visit, title: 'Changer les plaquettes avant', description: 'Elles grincent depuis une semaine, je suis à Akwa.', specialty: 'mechanic', budget: 35000, timing: 'this_week' };
+  const postJob = (uid: string | null, data: unknown = jobData) => as(uid, `select * from public.create_job_post($1::jsonb)`, [JSON.stringify(data)]);
+  await expectError(null, `select public.create_job_post('{}'::jsonb)`, [], /permission denied/, 'visitors cannot post a job');
+  await expectError(client, `select public.create_job_post($1::jsonb)`, [JSON.stringify({ ...jobData, title: 'Court' })], /check constraint/, 'a job needs a real title');
+  const [job] = await postJob(client);
+  ok(job?.status === 'open' && job.budget === 35000, 'a client posts a job');
+  ok((await as(techUser, `select count(*)::int as n from public.job_posts`))[0]!.n === 0, 'professionals cannot read the table, which holds the phone number');
+  const feed = await as(techUser, `select j from public.technician_jobs() j`);
+  const listed = feed.find((r) => r.j.id === job!.id)?.j;
+  ok(listed && listed.client_name === 'Carine M.' && listed.approx_lat === 4.05 && listed.my_proposal === null, 'they see it in their feed, with a first name and a rough area');
+  ok(listed && !/699112233|pharmacie|LT 123/.test(JSON.stringify(listed)), 'phone, landmark and number plate are withheld');
+  ok((await as(client, `select j from public.technician_jobs() j`)).length === 0, 'clients have no professional feed');
+
+  const propose = (uid: string, price: number) =>
+    as(uid, `select public.submit_proposal($1, $2, 'tomorrow', 2, 'Je passe demain matin avec des plaquettes neuves.')`, [job!.id, price]);
+  await expectError(client, `select public.submit_proposal($1, 30000, 'today', 2, 'Je me propose moi-même pour ce travail.')`, [job!.id], /ONYX:forbidden/, 'only professionals send proposals');
+  await expectError(techUser, `select public.submit_proposal($1, 100, 'today', 2, 'Un prix beaucoup trop bas pour être vrai.')`, [job!.id], /check constraint/, 'prices have a floor');
+  await propose(techUser, 30000);
+  await propose(tech2User, 28000);
+  await propose(techUser, 29000);
+  ok((await as(techUser, `select count(*)::int as n, max(price) as price from public.proposals`))[0]!.price === 29000, 'sending again changes the proposal');
+  const received = await as(client, `select id, technician_id, price from public.proposals where job_id = $1 order by price`, [job!.id]);
+  ok(received.length === 2 && received[0]!.price === 28000, 'the client compares both proposals');
+  ok((await as(techUser, `select count(*)::int as n from public.proposals`))[0]!.n === 1, 'professionals see only their own');
+  ok((await as(driverB, `select count(*)::int as n from public.proposals`))[0]!.n === 0, 'other clients see none');
+  const mine = received.find((p) => p.technician_id === TECH1)!;
+  const theirs = received.find((p) => p.technician_id === TECH2)!;
+  await as(techUser, `select public.withdraw_proposal($1)`, [mine.id]);
+  await propose(techUser, 31000);
+  ok((await as(client, `select price, status from public.proposals where id = $1`, [mine.id]))[0]!.price === 31000, 'a withdrawn proposal can be sent again');
+  await expectError(driverB, `select public.hire_proposal($1, 31000)`, [mine.id], /ONYX:forbidden/, 'nobody else can hire on this job');
+  await as(client, `select public.review_proposal($1, 'shortlisted')`, [mine.id]);
+  await expectError(client, `select public.hire_proposal($1, 29000)`, [mine.id], /ONYX:conflict/, 'a price changed at the last moment hires nobody');
+  const [hired] = await as(client, `select * from public.hire_proposal($1, 31000)`, [mine.id]);
+  ok(hired!.source === 'job' && hired!.status === 'accepted' && hired!.agreed_price === 31000 && hired!.technician_id === TECH1, 'hiring creates the visit at the agreed price');
+  ok((await as(tech2User, `select status from public.proposals where id = $1`, [theirs.id]))[0]!.status === 'declined', 'the other proposals are declined');
+  await expectError(client, `select public.hire_proposal($1, 28000)`, [theirs.id], /ONYX:conflict/, 'a job is given once');
+  const hiredAlert = await targets(hired!.id, 'hired');
+  ok(hiredAlert.length === 0 || (hiredAlert[0]!.audience === 'technician' && hiredAlert[0]!.amount === 31000), 'the hire alert goes to the professional with the price');
+  ok((await as(null, `select availability from public.technicians where id = $1`, [TECH1]))[0]!.availability !== 'busy', 'planned work does not make them busy');
+  await expectError(techUser, `select public.release_service_request($1)`, [hired!.id], /ONYX:forbidden/, 'agreed work cannot be passed on to somebody else');
+  for (const step of ['en_route', 'arrived', 'in_progress']) await as(techUser, `select public.advance_service_request($1, $2)`, [hired!.id, step]);
+  await as(techUser, `select public.complete_service_request($1, 'cash', 31000)`, [hired!.id]);
+  ok((await as(client, `select status from public.service_requests where id = $1`, [hired!.id]))[0]!.status === 'completed', 'it runs to completion without a second quote');
+
+  const [closed] = await postJob(client, { ...jobData, title: 'Refaire la climatisation' });
+  await expectError(driverB, `select public.close_job_post($1)`, [closed!.id], /ONYX:forbidden/, 'only its author closes a job');
+  await as(client, `select public.close_job_post($1)`, [closed!.id]);
+  await expectError(techUser, `select public.submit_proposal($1, 30000, 'today', 2, 'Je peux passer cet après-midi même.')`, [closed!.id], /ONYX:conflict/, 'a closed job takes no more proposals');
+  for (let i = 0; i < 5; i++) await postJob(client);
+  await expectError(client, `select public.create_job_post($1::jsonb)`, [JSON.stringify(jobData)], /ONYX:limit_reached/, 'five open jobs at most');
+
+  console.log('\nMarketplace: services');
+  const tier = { id: 'basic', title: 'Huile et filtre', price: 25000, durationHours: 1, includes: ['Huile 4 L', 'Filtre'] };
+  const serviceData = { title: 'Vidange à domicile', description: 'Je viens chez vous avec huile et filtre neufs.', specialty: 'mechanic', tiers: [tier] };
+  await expectError(client, `select public.save_service($1::jsonb)`, [JSON.stringify(serviceData)], /ONYX:forbidden/, 'only professionals sell services');
+  await expectError(techUser, `select public.save_service($1::jsonb)`, [JSON.stringify({ ...serviceData, tiers: [{ ...tier, price: 10 }] })], /ONYX:validation/, 'package prices are checked');
+  await expectError(techUser, `select public.save_service($1::jsonb)`, [JSON.stringify({ ...serviceData, tiers: [{ ...tier, includes: [{}] }] })], /ONYX:validation/, 'package contents must be text');
+  const [service] = await as(techUser, `select * from public.save_service($1::jsonb)`, [JSON.stringify(serviceData)]);
+  ok((await as(null, `select title from public.services where id = $1`, [service!.id])).length === 1, 'a service is public as soon as it is saved');
+  await expectError(tech2User, `select public.save_service($1::jsonb, $2)`, [JSON.stringify(serviceData), service!.id], /ONYX:forbidden/, 'nobody edits another professional’s service');
+  await expectError(techUser, `select public.order_service($1, 'basic', $2::jsonb)`, [service!.id, JSON.stringify(visit)], /ONYX:forbidden/, 'professionals cannot order from themselves');
+  await expectError(client, `select public.order_service($1, 'premium', $2::jsonb)`, [service!.id, JSON.stringify(visit)], /ONYX:not_found/, 'only packages on sale can be ordered');
+  const orderService = async () => (await as(client, `select * from public.order_service($1, 'basic', $2::jsonb)`, [service!.id, JSON.stringify(visit)]))[0]!;
+  const order = await orderService();
+  ok(order.agreed_price === 25000 && order.status === 'pending' && order.title === 'Vidange à domicile (Huile et filtre)', 'an order carries the package and its price');
+  const orderInbox = await as(techUser, `select id, title, agreed_price from public.technician_inbox()`);
+  ok(orderInbox.some((r) => r.id === order.id && r.agreed_price === 25000), 'it reaches the professional’s inbox');
+  ok(!(await as(tech2User, `select id from public.technician_inbox()`)).some((r) => r.id === order.id), 'and nobody else’s');
+  await as(techUser, `select public.decline_service_request($1)`, [order.id]);
+  ok((await as(client, `select status from public.service_requests where id = $1`, [order.id]))[0]!.status === 'cancelled', 'a declined order is cancelled, not offered around');
+  const order2 = await orderService();
+  await as(techUser, `select public.accept_service_request($1)`, [order2.id]);
+  for (const step of ['en_route', 'arrived', 'in_progress']) await as(techUser, `select public.advance_service_request($1, $2)`, [order2.id, step]);
+  await as(techUser, `select public.complete_service_request($1, 'cash', 25000)`, [order2.id]);
+  ok((await as(null, `select orders_count from public.services where id = $1`, [service!.id]))[0]!.orders_count === 1, 'completed orders are counted');
+  await as(techUser, `select public.set_service_active($1, false)`, [service!.id]);
+  ok((await as(null, `select id from public.services where id = $1`, [service!.id])).length === 0, 'a paused service disappears');
+  ok((await as(techUser, `select id from public.services`)).length === 1, 'but stays in its owner’s list');
+  await expectError(techUser, `update public.services set orders_count = 999`, [], /permission denied/, 'order counts cannot be edited');
+
+  console.log('\nMarketplace: messages');
+  const openChat = async (uid: string, tech: string | null, jobId: string | null = null, requestId: string | null = null) =>
+    (await as(uid, `select public.open_conversation($1, $2, $3) as id`, [tech, jobId, requestId]))[0]!.id as string;
+  const chat = await openChat(client, TECH1);
+  ok((await openChat(client, TECH1)) === chat && (await openChat(techUser, null, null, hired!.id)) === chat, 'one conversation per client and professional');
+  await expectError(tech2User, `select public.open_conversation(null, null, $1)`, [hired!.id], /ONYX:forbidden/, 'professionals cannot write to clients they do not work for');
+  await as(client, `select public.send_message($1, 'Bonjour, quelle marque de plaquettes ?')`, [chat]);
+  const inboxChat = (await as(techUser, `select * from public.my_conversations()`))[0]!;
+  ok(inboxChat.unread === 1 && inboxChat.side === 'technician' && inboxChat.client_name === 'Carine M.', 'the professional sees an unread message');
+  await as(techUser, `select public.mark_conversation_read($1)`, [chat]);
+  ok((await as(techUser, `select unread from public.my_conversations($1)`, [chat]))[0]!.unread === 0, 'reading it clears the count');
+  await as(techUser, `select public.send_message($1, 'Bosch, garanties six mois.')`, [chat]);
+  ok((await as(client, `select sender from public.messages order by created_at`)).map((m) => m.sender).join() === 'client,technician', 'both sides read the thread');
+  ok((await as(tech2User, `select count(*)::int as n from public.messages`))[0]!.n === 0 && (await as(driverB, `select count(*)::int as n from public.conversations`))[0]!.n === 0, 'nobody else can');
+  await expectError(driverB, `select public.send_message($1, 'Salut')`, [chat], /ONYX:forbidden/, 'or write in it');
+  await expectError(client, `insert into public.messages (conversation_id, sender, body) values ($1, 'technician', 'x')`, [chat], /permission denied/, 'and nobody can write as someone else');
+  await expectError(client, `select public.job_listing(j) from public.job_posts j`, [], /permission denied/, 'helper functions are closed');
+
+  await as(client, `select public.delete_my_account()`);
+  const gone = await asService(`select (select count(*) from public.job_posts where client_id = $1)::int + (select count(*) from public.conversations where client_id = $1)::int as n`, [client]);
+  ok(gone[0]!.n === 0, 'deleting the account removes its jobs and conversations');
+  const keptHire = (await asService(`select title, driver_id, agreed_price from public.service_requests where id = $1`, [hired!.id]))[0]!;
+  ok(keptHire.title === null && keptHire.driver_id === null && keptHire.agreed_price === 31000, 'finished work stays, without the client’s words');
+
+  console.log('\nONYX team');
+  const adminTwo = await createUser('admin2@example.cm', 'Awa Ngo');
+  const employee = await createUser('employee@example.cm', 'Paul Etame');
+  const setLevel = 'select public.set_team_level($1, $2)';
+  const levelOf = async (id: string) => (await asService('select role, team_level from public.profiles where id = $1', [id]))[0]!;
+  await expectError(driverB, `select public.make_owner('franck@example.cm')`, [], /permission denied/, 'no account can name itself owner');
+  await expectError(adminUser, `select public.make_owner('franck@example.cm')`, [], /permission denied/, 'not even an owner uses that shortcut');
+  await expectError(driverB, setLevel, ['franck@example.cm', 'admin'], /ONYX:forbidden/, 'users cannot join the team');
+  await expectError(driverB, `update public.profiles set team_level = 'owner' where id = auth.uid()`, [], /permission denied/, 'or write their own level');
+  await expectError(driverB, 'select * from public.team_members()', [], /ONYX:forbidden/, 'or see who is in it');
+  await expectError(null, 'select * from public.team_members()', [], /permission denied/, 'visitors cannot even ask');
+  await expectError(adminUser, setLevel, ['nobody@example.cm', 'admin'], /ONYX:not_found/, 'only existing accounts are added');
+  await db.query('update auth.users set email_confirmed_at = null where id = $1', [employee]);
+  await expectError(adminUser, setLevel, ['employee@example.cm', 'manager'], /ONYX:not_found/, 'and only with a confirmed address');
+  await db.query('update auth.users set email_confirmed_at = now() where id = $1', [employee]);
+  await expectError(adminUser, setLevel, ['jeanpaul@example.cm', 'manager'], /ONYX:conflict/, 'a technician cannot verify themself');
+  await as(adminUser, setLevel, [' Admin2@example.cm ', 'admin']);
+  ok((await levelOf(adminTwo)).team_level === 'admin', 'the owner names an admin');
+  await as(adminTwo, setLevel, ['employee@example.cm', 'manager']);
+  ok((await levelOf(employee)).team_level === 'manager', 'an admin adds a manager');
+  await as(adminTwo, setLevel, ['employee@example.cm', 'admin']);
+  ok((await levelOf(employee)).team_level === 'admin', 'an admin names another admin');
+  await expectError(adminTwo, setLevel, ['employee@example.cm', 'manager'], /ONYX:forbidden/, 'but cannot demote an admin');
+  await expectError(adminTwo, setLevel, ['admin2@example.cm', 'owner'], /ONYX:forbidden/, 'or become owner');
+  await expectError(adminTwo, 'select public.remove_from_team($1)', [adminUser], /ONYX:forbidden/, 'or remove the owner');
+  await expectError(adminUser, 'select public.remove_from_team($1)', [adminUser], /ONYX:limit_reached/, 'the last owner cannot leave');
+  await as(adminUser, setLevel, ['employee@example.cm', 'manager']);
+  await expectError(employee, setLevel, ['franck@example.cm', 'manager'], /ONYX:forbidden/, 'managers cannot add anyone');
+  ok((await as(employee, 'select count(*)::int as n from public.payments'))[0]!.n === 0, 'managers read no payment');
+  ok((await as(adminTwo, 'select count(*)::int as n from public.payments'))[0]!.n > 0, 'admins do');
+  ok((await as(employee, 'select public.admin_metrics() as m'))[0]!.m.revenue === null, 'managers see no revenue');
+  ok((await as(adminTwo, 'select public.admin_metrics() as m'))[0]!.m.revenue.gmv30d > 0, 'admins do');
+  ok((await as(employee, 'select revenue_30d from public.admin_technician_performance()')).every((r) => r.revenue_30d === null), 'nor what each technician earns');
+  await expectError(employee, 'select public.admin_metrics_all()', [], /permission denied/, 'and the full figures are closed');
+  await expectError(employee, 'select public.admin_settle_commission($1)', [crypto.randomUUID()], /ONYX:forbidden/, 'managers settle nothing');
+  ok((await as(employee, 'select count(*)::int as n from public.admin_technicians()'))[0]!.n > 0, 'managers review technicians');
+  ok((await as(adminUser, 'select level from public.team_members()')).map((r) => r.level).join() === 'owner,admin,manager', 'the team is listed by level');
+  await as(adminTwo, 'select public.remove_from_team($1)', [employee]);
+  const former = await levelOf(employee);
+  ok(former.role === 'driver' && former.team_level === null, 'a removed manager is an ordinary user again');
+  await expectError(employee, 'select public.admin_metrics()', [], /ONYX:forbidden/, 'without any access left');
 
   console.log('\nAccount deletion');
   await expectError(null, `select public.delete_my_account()`, [], /permission denied/, 'visitors cannot call it');

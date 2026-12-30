@@ -51,11 +51,11 @@ export function Sheet({
         if (e.target === ref.current) onClose();
       }}
     >
-      <div className={cn('sheet-panel flex max-h-[90dvh] flex-col rounded-t-2xl border border-line bg-surface-1 sm:rounded-2xl', className)}>
+      <div className={cn('sheet-panel flex max-h-[90dvh] flex-col rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl', className)}>
         <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-line-strong sm:hidden" aria-hidden="true" />
         <header className="flex items-start justify-between gap-4 px-5 pt-4 pb-3">
           <div className="min-w-0">
-            <h2 id={titleId} className="font-display text-xl leading-tight text-ink">
+            <h2 id={titleId} className="font-display text-2xl leading-tight text-ink">
               {title}
             </h2>
             {description && <p className="mt-1.5 text-[15px] leading-snug text-ink-2">{description}</p>}

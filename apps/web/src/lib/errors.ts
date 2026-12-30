@@ -19,6 +19,19 @@ export function errorMessage(t: Translator['t'], error: unknown): string {
   return t('errors.generic');
 }
 
+/** Field-level messages from a failed zod check of a core schema, keyed by field path. */
+export function issueMessages(t: Translator['t'], issues: readonly { path: readonly PropertyKey[]; message: string }[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const issue of issues) {
+    const field = issue.path.join('.');
+    const key = `errors.${issue.message}`;
+    const text = t(key as MessageKey);
+    // zod's own English sentences are not translation keys.
+    out[field] ??= /^[a-z_]+$/.test(issue.message) && text !== key ? text : t('errors.invalid');
+  }
+  return out;
+}
+
 /** Field-level messages from a BackendError('validation'), keyed by field path. */
 export function fieldMessages(t: Translator['t'], error: unknown): Record<string, string> {
   if (!isBackendError(error) || !error.fields) return {};

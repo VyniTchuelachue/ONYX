@@ -23,7 +23,10 @@ export function getBackend(): Promise<OnyxBackend> {
             const client = createClient(config.supabaseUrl, config.supabaseKey, {
               auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
             });
-            return createSupabaseBackend(client, { siteUrl: config.authSiteUrl ?? window.location.origin });
+            // Google and email links come back to the address the person is using, if it is one of ONYX's own.
+            const { origin } = window.location;
+            const own = [config.siteUrl, config.proUrl].some((url) => url && new URL(url).origin === origin);
+            return createSupabaseBackend(client, { siteUrl: own ? origin : (config.authSiteUrl ?? origin) });
           })()
         : (async () => {
             const { createDemoBackend } = await import('@onyx/core/demo');

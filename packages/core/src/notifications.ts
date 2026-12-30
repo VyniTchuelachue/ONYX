@@ -65,6 +65,14 @@ export function pushMessage(target: PushTarget): PushMessage | null {
           ttl: 15 * MINUTE,
           urgency: 'high',
         };
+      case 'hired':
+        return {
+          ...job,
+          title: t('push.hiredTitle'),
+          body: target.amount !== null ? t('push.hiredBody', { amount: formatXAF(target.amount, target.locale), place }) : t('push.hiredBodyNoAmount', { place }),
+          ttl: 24 * HOUR,
+          urgency: 'high',
+        };
       case 'quote_accepted':
         return { ...job, title: t('push.quoteAcceptedTitle'), body: t('push.quoteAcceptedBody', { code }), ttl: HOUR, urgency: 'high' };
       case 'quote_declined':

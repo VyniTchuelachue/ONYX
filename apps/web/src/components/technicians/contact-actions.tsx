@@ -75,7 +75,7 @@ export function ContactActions({
       )}
       {showRequest && (
         <Link href={`/request/new?technician=${technician.id}`} className={buttonClass('outline', size)}>
-          <Wrench className="size-4 text-gold" aria-hidden="true" />
+          <Wrench className="size-4 text-brand" aria-hidden="true" />
           {t('technicians.request')}
         </Link>
       )}

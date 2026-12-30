@@ -75,7 +75,7 @@ export default function OfflinePage() {
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="flex gap-3 rounded-xl border border-line p-4">
-          <PhoneCall className="mt-0.5 size-5 shrink-0 text-gold" aria-hidden="true" />
+          <PhoneCall className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden="true" />
           <p className="text-[14px] leading-snug text-ink-2">{t('offline.callsWork')}</p>
         </div>
         <Link href="/assistant" className="flex gap-3 rounded-xl border border-line p-4 transition-colors hover:border-violet/40">
@@ -98,7 +98,7 @@ export default function OfflinePage() {
           >
             {t('nav.find')}
           </SectionTitle>
-          <p className="mb-2 text-[13px] text-gold-bright">{t('offline.unverifiedNote')}</p>
+          <p className="mb-2 text-[13px] text-brand">{t('offline.unverifiedNote')}</p>
           <div className="divide-y divide-line">
             {ranked.map((x) => (
               <TechnicianRow key={x.id} technician={x} offline />

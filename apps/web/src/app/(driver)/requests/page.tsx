@@ -6,6 +6,7 @@ import { isActive } from '@onyx/core';
 import { useI18n } from '@/lib/i18n';
 import { useMyRequests } from '@/lib/queries';
 import { PageContainer, PageHeader, RequireSession } from '@/components/page';
+import { WorkTabs } from '@/components/market/work-tabs';
 import { RequestRow } from '@/components/requests/request-row';
 import { Segmented } from '@/components/ui/choice';
 import { EmptyState, Skeleton } from '@/components/ui/bits';
@@ -32,9 +33,12 @@ function RequestsList() {
   const list = tab === 'active' ? active : past;
 
   return (
-    <PageContainer>
-      <PageHeader title={t('requests.title')} />
+    <PageContainer className="max-w-4xl">
+      <PageHeader title={t('jobs.title')} />
+      <WorkTabs />
       <Segmented
+        className="mt-5 sm:max-w-sm"
+        size="sm"
         label={t('requests.title')}
         value={tab}
         onChange={setTab}
@@ -59,7 +63,7 @@ function RequestsList() {
         <EmptyState
           icon={<Route className="size-6" aria-hidden="true" />}
           title={data.length === 0 ? t('requests.empty') : tab === 'active' ? t('requests.emptyActive') : t('requests.emptyPast')}
-          action={tab === 'active' && <ButtonLink href="/assistant">{t('requests.emptyCta')}</ButtonLink>}
+          action={tab === 'active' && <ButtonLink href="/request/new">{t('landing.sosCta')}</ButtonLink>}
         />
       ) : (
         <div className="mt-2 divide-y divide-line">

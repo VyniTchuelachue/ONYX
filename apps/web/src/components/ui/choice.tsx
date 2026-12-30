@@ -20,7 +20,7 @@ export function Segmented<T extends string>({
   size?: 'sm' | 'md';
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn('flex gap-1 rounded-lg border border-line bg-surface-1 p-1', className)}>
+    <div role="radiogroup" aria-label={label} className={cn('flex gap-1 rounded-full bg-surface-2 p-1', className)}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -32,9 +32,9 @@ export function Segmented<T extends string>({
             onClick={() => onChange(o.value)}
             className={cn(
               // Equal widths when they fit; a longer label ("Bus ou car") takes the room it needs.
-              'flex min-w-fit flex-1 items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-colors',
+              'flex min-w-fit flex-1 items-center justify-center gap-1.5 rounded-full font-medium whitespace-nowrap transition-colors',
               size === 'sm' ? 'h-8 px-2.5 text-[13px]' : 'h-10 px-2 text-sm sm:px-3',
-              active ? 'bg-surface-3 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]' : 'text-ink-3 hover:text-ink-2',
+              active ? 'bg-white text-ink shadow-[0_1px_3px_rgb(22_32_28/0.16)]' : 'text-ink-2 hover:text-ink',
             )}
           >
             {o.icon}
@@ -67,7 +67,7 @@ export function Chip({
       onClick={onClick}
       className={cn(
         'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors',
-        pressed ? 'border-gold/60 bg-gold/12 text-gold-bright' : 'border-line bg-surface-1 text-ink-2 hover:border-line-strong hover:text-ink',
+        pressed ? 'border-ink bg-ink text-white' : 'border-line-strong bg-white text-ink-2 hover:border-ink-3 hover:text-ink',
         className,
       )}
     >
@@ -107,13 +107,13 @@ export function Switch({
         aria-hidden="true"
         className={cn(
           'relative h-7 w-12 shrink-0 rounded-full border transition-colors duration-200',
-          checked ? 'border-gold bg-gold' : 'border-line-strong bg-surface-3',
+          checked ? 'border-brand bg-brand' : 'border-line-strong bg-line-strong',
         )}
       >
         <span
           className={cn(
             'absolute top-0.5 left-0.5 size-[22px] rounded-full transition-transform duration-200 ease-[var(--ease-spring)]',
-            checked ? 'translate-x-5 bg-onyx' : 'bg-ink-2',
+            checked ? 'translate-x-5 bg-white' : 'bg-white shadow-sm',
           )}
         />
       </span>

@@ -24,9 +24,11 @@ import { QuoteCard } from '@/components/requests/quote-card';
 import { Timeline } from '@/components/requests/timeline';
 import { ReviewForm } from '@/components/requests/review-form';
 import { StatusPill } from '@/components/requests/request-row';
-import { Emblem } from '@/components/brand';
+import { Mark } from '@/components/brand';
+import { MessageButton } from '@/components/market/message-button';
+import { nudgeInstall } from '@/lib/install';
 import { Button, ButtonLink, buttonClass } from '@/components/ui/button';
-import { EmptyState, Monogram, Rating, SectionTitle, StarRow } from '@/components/ui/bits';
+import { Avatar, EmptyState, Rating, SectionTitle, StarRow } from '@/components/ui/bits';
 import { CancelSheet } from '@/components/requests/cancel-sheet';
 import { toast } from 'sonner';
 import type { MapMarker } from '@/components/map/onyx-map';
@@ -105,18 +107,25 @@ function TrackingView({ detail }: { detail: RequestDetail }) {
   const otherQuotes = quotes.filter((q) => q !== pendingQuote);
   const requestedContact = requestedTechnician?.whatsapp ?? requestedTechnician?.phone ?? null;
   const minutesWaiting = (now - new Date(r.createdAt).getTime()) / 60000;
+  const total = quotes.find((q) => q.status === 'accepted')?.total ?? r.agreedPrice;
+  // The work is done: a good moment to suggest keeping the app.
+  const done = r.status === 'completed';
+  useEffect(() => {
+    if (done) nudgeInstall(4000);
+  }, [done]);
   const showMap = r.status === 'en_route' || (r.status === 'accepted' && !!technician);
 
   return (
-    <PageContainer className="pb-10">
+    <PageContainer className="max-w-3xl pb-10">
       <PageHeader
         back="/requests"
         title={headline}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
+            {r.title && <span className="w-full text-[17px] text-ink">{r.title}</span>}
             <StatusPill status={r.status} />
             <span className="tabular text-[13px] text-ink-3">{t('request.code', { code: r.code })}</span>
-            {etaMinutes !== null && <span className="tabular text-[14px] font-medium text-gold-bright">{t('request.eta', { duration: fmt.duration(etaMinutes) })}</span>}
+            {etaMinutes !== null && <span className="tabular text-[14px] font-medium text-brand">{t('request.eta', { duration: fmt.duration(etaMinutes) })}</span>}
           </span>
         }
       />
@@ -124,8 +133,8 @@ function TrackingView({ detail }: { detail: RequestDetail }) {
       {r.status === 'pending' && (
         <section className="flex gap-4 rounded-xl border border-line bg-surface-1 p-5">
           <span className="relative grid size-12 shrink-0 place-items-center" aria-hidden="true">
-            <span className="absolute inset-0 rounded-full bg-gold/25 animate-pulse-ring" />
-            <Emblem size={44} />
+            <span className="absolute inset-0 rounded-full bg-brand/25 animate-pulse-ring" />
+            <Mark size={40} className="text-brand" />
           </span>
           <div className="min-w-0">
             <p className="text-[15px] leading-relaxed text-ink-2">
@@ -156,7 +165,7 @@ function TrackingView({ detail }: { detail: RequestDetail }) {
             {minutesWaiting > 3 && (
               <p className="mt-3 text-[14px] text-ink-3">
                 {t('request.slowHelp')}{' '}
-                <Link href="/technicians" className="font-medium text-gold-bright underline-offset-4 hover:underline">
+                <Link href="/technicians" className="font-medium text-brand underline-offset-4 hover:underline">
                   {t('request.seeNearby')}
                 </Link>
               </p>
@@ -169,18 +178,19 @@ function TrackingView({ detail }: { detail: RequestDetail }) {
         <section className="rounded-xl border border-line bg-surface-1 p-4">
           <p className="mb-3 text-[13px] text-ink-3">{t('request.yourTechnician')}</p>
           <div className="flex items-center gap-3.5">
-            <Monogram name={technician.businessName} verified={technician.verificationStatus === 'verified'} />
+            <Avatar name={technician.businessName} photoUrl={technician.photoUrl} />
             <div className="min-w-0 flex-1">
               <Link href={`/technicians/${technician.id}`} className="flex items-center gap-1.5 text-[16px] font-semibold text-ink hover:underline">
                 <span className="truncate">{technician.businessName}</span>
-                <BadgeCheck className="size-4 shrink-0 text-gold" aria-hidden="true" />
+                <BadgeCheck className="size-4 shrink-0 text-brand" aria-hidden="true" />
               </Link>
               <p className="text-[14px] text-ink-2">{technician.ownerName}</p>
               {technician.ratingCount > 0 && <Rating value={technician.ratingAvg} count={`(${technician.ratingCount})`} className="mt-0.5" />}
             </div>
           </div>
+          <MessageButton target={{ technicianId: technician.id }} label={t('request.messagePro')} variant="outline" className="mt-4 w-full" />
           {r.status !== 'completed' && r.status !== 'cancelled' && technician.phone && (
-            <div className="mt-4 grid grid-cols-2 gap-2">
+            <div className="mt-2 grid grid-cols-2 gap-2">
               <a
                 href={telHref(technician.phone)}
                 onClick={(e) => {
@@ -262,6 +272,16 @@ function TrackingView({ detail }: { detail: RequestDetail }) {
         />
       )}
 
+      {total !== null && total !== undefined && r.status !== 'completed' && r.status !== 'cancelled' && (
+        <section className="mt-4 flex items-center justify-between gap-4 rounded-xl bg-brand-tint p-4">
+          <div>
+            <p className="text-[15px] font-medium text-ink">{t('request.agreedPrice')}</p>
+            <p className="text-[14px] text-ink-2">{t('request.agreedHelp')}</p>
+          </div>
+          <p className="font-display tabular shrink-0 text-[22px] text-ink">{fmt.money(total)}</p>
+        </section>
+      )}
+
       {r.status === 'completed' && payment && (
         <section className="mt-5 flex items-center justify-between gap-4 rounded-xl border border-ok/30 bg-ok/8 p-4">
           <div>
@@ -305,7 +325,9 @@ function TrackingView({ detail }: { detail: RequestDetail }) {
         <SectionTitle>{t('request.details')}</SectionTitle>
         <Facts
           items={[
-            { label: t('request.problem'), value: t(`categories.${r.category}`) },
+            r.title
+              ? { label: r.source === 'service' ? t('request.fromService') : t('request.fromJob'), value: r.title }
+              : { label: t('request.problem'), value: t(`categories.${r.category}`) },
             ...(r.description ? [{ label: t('requestNew.describe'), value: r.description }] : []),
             {
               label: t('request.vehicle'),

@@ -12,14 +12,14 @@ import { Pill, type Tone } from '../ui/bits';
 import { buttonClass } from '../ui/button';
 import { useShellActions } from '../shell/shell-actions';
 
-const URGENCY_TONE: Record<UrgencyLevel, Tone> = { low: 'neutral', medium: 'gold', high: 'danger', critical: 'danger' };
+const URGENCY_TONE: Record<UrgencyLevel, Tone> = { low: 'neutral', medium: 'warn', high: 'danger', critical: 'danger' };
 
-/** A plain bot beside each answer, so it reads as automatic advice; the gem ring matches the ask box. */
+/** A plain bot beside each answer, so it reads as automatic advice. */
 export function AssistantAvatar({ className }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={cn('gem-ring grid size-[30px] shrink-0 place-items-center rounded-full bg-surface-2 text-gold-bright', className)}
+      className={cn('grid size-8 shrink-0 place-items-center rounded-full bg-brand-tint text-brand', className)}
     >
       <Bot className="size-[17px]" strokeWidth={1.75} />
     </span>
@@ -126,11 +126,11 @@ export function TriageCard({
 
         {turn.checks.length > 0 && (
           <section className="mt-5">
-            <h3 className="font-wide text-[15px] font-semibold text-ink">{t('assistant.checksTitle')}</h3>
+            <h3 className="text-[15px] font-semibold text-ink">{t('assistant.checksTitle')}</h3>
             <ol className="mt-3 space-y-3">
               {turn.checks.map((c, i) => (
                 <li key={i} className="flex gap-3">
-                  <span className="tabular mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-surface-3 text-xs font-semibold text-gold">
+                  <span className="tabular mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-surface-3 text-xs font-semibold text-brand">
                     {i + 1}
                   </span>
                   <div>
@@ -150,7 +150,7 @@ export function TriageCard({
           </section>
         )}
 
-        {turn.followUpQuestion && <p className="mt-4 text-[16px] leading-relaxed font-medium text-gold-bright">{turn.followUpQuestion}</p>}
+        {turn.followUpQuestion && <p className="mt-4 text-[16px] leading-relaxed font-medium text-brand">{turn.followUpQuestion}</p>}
 
         {latest && isTriage && turn.needsProfessional && (
           <div className="mt-5 flex flex-wrap gap-2">
@@ -159,7 +159,7 @@ export function TriageCard({
               {t('assistant.requestHelp')}
             </button>
             <Link href={`/technicians?specialty=${turn.specialty}`} className={buttonClass('secondary', 'md')}>
-              <Search className="size-4 text-gold" aria-hidden="true" />
+              <Search className="size-4 text-brand" aria-hidden="true" />
               {t('assistant.findSpecialist', { specialty: t(`specialtyShort.${turn.specialty}`) })}
             </Link>
           </div>
@@ -172,7 +172,7 @@ export function TriageCard({
                 key={q}
                 type="button"
                 onClick={() => onQuickReply(q)}
-                className={cn('h-9 rounded-full border border-line bg-surface-1 px-3.5 text-sm text-ink-2 transition-colors hover:border-gold/50 hover:text-ink')}
+                className={cn('h-9 rounded-full border border-line bg-surface-1 px-3.5 text-sm text-ink-2 transition-colors hover:border-brand/50 hover:text-ink')}
               >
                 {q}
               </button>

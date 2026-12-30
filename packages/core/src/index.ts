@@ -17,10 +17,12 @@ export * from './backend/storage';
 export * from './domain/availability';
 export * from './domain/codes';
 export * from './domain/geo';
+export * from './domain/market';
 export * from './domain/money';
 export * from './domain/phone';
 export * from './domain/places';
 export * from './domain/status';
+export * from './domain/team';
 export * from './domain/time';
 
 export * from './i18n';

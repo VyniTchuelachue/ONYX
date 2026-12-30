@@ -4,6 +4,7 @@ import type {
   DocumentKind,
   RequestStatus,
   Specialty,
+  TeamLevel,
   UserRole,
   VerificationStatus,
   CorridorId,
@@ -11,26 +12,39 @@ import type {
 import type {
   CompleteInput,
   CreateRequestInput,
+  JobInput,
   ProfilePatch,
+  ProposalInput,
   PushDevice,
   QuoteInput,
   ReviewInput,
+  ServiceInput,
+  ServiceOrderInput,
   SignInInput,
   SignUpInput,
   TechnicianInput,
 } from '../schemas';
 import type {
   AdminMetrics,
+  Conversation,
   GeoPoint,
   InboxItem,
+  JobDetail,
+  JobListing,
+  JobPost,
+  Message,
   Payment,
   Profile,
   ProStats,
   RequestDetail,
   RequestListItem,
   Review,
+  SentProposal,
+  ServiceListing,
+  ServiceOffer,
   ServiceRequest,
   Technician,
+  TeamMember,
   TechnicianDocument,
   TechnicianPerformance,
   TechnicianPrivate,
@@ -47,6 +61,9 @@ export interface OnyxBackend {
   auth: AuthPort;
   directory: DirectoryPort;
   requests: DriverRequestsPort;
+  jobs: JobsPort;
+  services: ServicesPort;
+  messages: MessagesPort;
   pro: ProPort;
   admin: AdminPort;
   notifications: NotificationsPort;
@@ -132,6 +149,57 @@ export interface DriverRequestsPort {
   subscribe(id: string, onChange: () => void): () => void;
 }
 
+/** Planned work: clients post a job, professionals send proposals, the client hires one. */
+export interface JobsPort {
+  create(input: JobInput & { placeLabel?: string | null }): Promise<JobPost>;
+  listMine(): Promise<JobPost[]>;
+  get(id: string): Promise<JobDetail | null>;
+  close(id: string): Promise<void>;
+  shortlist(proposalId: string, shortlisted: boolean): Promise<void>;
+  decline(proposalId: string): Promise<void>;
+  /** Accept a proposal at the price the client saw (`conflict` if it has changed since). Returns the request that follows the work until payment. */
+  hire(proposalId: string, price: number): Promise<ServiceRequest>;
+
+  /** Open jobs for the signed-in professional, best matches first. */
+  feed(): Promise<JobListing[]>;
+  listing(id: string): Promise<JobListing | null>;
+  propose(jobId: string, input: ProposalInput): Promise<void>;
+  withdraw(proposalId: string): Promise<void>;
+  sentProposals(): Promise<SentProposal[]>;
+  /** Called when jobs or proposals may have changed. Implementations may poll. */
+  subscribe(onChange: () => void): () => void;
+}
+
+export interface ServiceQuery {
+  center: GeoPoint;
+  specialty?: Specialty | null;
+  text?: string | null;
+  limit?: number;
+}
+
+export interface ServicesPort {
+  search(query: ServiceQuery): Promise<ServiceListing[]>;
+  get(id: string, center: GeoPoint): Promise<ServiceListing | null>;
+  byTechnician(technicianId: string): Promise<ServiceOffer[]>;
+  order(serviceId: string, input: ServiceOrderInput & { placeLabel?: string | null }): Promise<ServiceRequest>;
+  mine(): Promise<ServiceOffer[]>;
+  /** Create, or replace when `id` is given. */
+  save(input: ServiceInput, id?: string | null): Promise<ServiceOffer>;
+  setActive(id: string, active: boolean): Promise<void>;
+}
+
+/** Who to write to: a professional, the client of a job I sent a proposal to, or of a request I work on. */
+export type ConversationTarget = { technicianId: string } | { jobId: string } | { requestId: string };
+
+export interface MessagesPort {
+  conversations(): Promise<Conversation[]>;
+  open(target: ConversationTarget): Promise<string>;
+  thread(id: string): Promise<{ conversation: Conversation; messages: Message[] } | null>;
+  send(id: string, body: string): Promise<void>;
+  markRead(id: string): Promise<void>;
+  subscribe(onChange: () => void): () => void;
+}
+
 export interface ProPort {
   /** The signed-in user's technician listing, or null. */
   me(): Promise<TechnicianPrivate | null>;
@@ -187,4 +255,10 @@ export interface AdminPort {
   settleCommission(paymentId: string): Promise<void>;
   reviews(): Promise<Review[]>;
   performance(): Promise<TechnicianPerformance[]>;
+
+  /** The ONYX team. Owners and admins only. */
+  team(): Promise<TeamMember[]>;
+  /** Give an existing account access, or change its level. `not_found`: no confirmed account; `conflict`: a technician; `limit_reached`: the last owner. */
+  setTeamLevel(email: string, level: TeamLevel): Promise<void>;
+  removeFromTeam(userId: string): Promise<void>;
 }

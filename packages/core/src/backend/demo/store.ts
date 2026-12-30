@@ -1,20 +1,42 @@
 import type {
+  JobPost,
+  Message,
   Payment,
   Profile,
+  Proposal,
   Quote,
   RequestEvent,
   Review,
+  ServiceOffer,
   ServiceRequest,
   TechnicianDocument,
   TechnicianPrivate,
 } from '../../types';
 import { DEMO_TECHNICIAN_N, DEMO_USER_IDS, SEED_TECHNICIANS, seedTechnicianId, seedToTechnician } from '../../seed/technicians';
 import { generateDemoHistory } from '../../seed/history';
+import { generateDemoMarket } from '../../seed/market';
 import { uuid } from '../../domain/codes';
 import type { KeyValueStorage } from '../storage';
 import { STORAGE_KEYS } from '../storage';
 
-export const DEMO_DB_VERSION = 4;
+export const DEMO_DB_VERSION = 6;
+
+/** A job post with the contact details only its client (and the person hired) can see. */
+export interface DemoJob extends Omit<JobPost, 'proposalCount'> {
+  location: ServiceRequest['location'];
+  landmark: string;
+  contactName: string;
+  contactPhone: string;
+}
+
+export interface DemoConversation {
+  id: string;
+  clientId: string;
+  technicianId: string;
+  clientReadAt: string;
+  technicianReadAt: string;
+  createdAt: string;
+}
 
 export interface DemoDb {
   version: typeof DEMO_DB_VERSION;
@@ -28,6 +50,13 @@ export interface DemoDb {
   payments: Payment[];
   declines: { requestId: string; technicianId: string }[];
   documents: TechnicianDocument[];
+  jobs: DemoJob[];
+  proposals: Proposal[];
+  services: ServiceOffer[];
+  conversations: DemoConversation[];
+  messages: Message[];
+  /** Who gave each team member access, and when. */
+  teamAdded: Record<string, { by: string; at: string }>;
   sessionUserId: string | null;
 }
 
@@ -42,6 +71,7 @@ export function createSeedDb(now: Date = new Date()): DemoDb {
     {
       id: DEMO_USER_IDS.technician,
       role: 'technician',
+      teamLevel: null,
       fullName: demoTech.ownerName,
       email: 'jeanpaul@demo.onyx',
       phone: demoTech.phone,
@@ -52,6 +82,7 @@ export function createSeedDb(now: Date = new Date()): DemoDb {
     {
       id: DEMO_USER_IDS.admin,
       role: 'admin',
+      teamLevel: 'owner',
       fullName: 'Équipe ONYX',
       email: 'admin@demo.onyx',
       phone: null,
@@ -75,6 +106,8 @@ export function createSeedDb(now: Date = new Date()): DemoDb {
       })),
     );
 
+  const market = generateDemoMarket(technicians, history.drivers, now);
+
   return {
     version: DEMO_DB_VERSION,
     createdAt: now.toISOString(),
@@ -87,6 +120,8 @@ export function createSeedDb(now: Date = new Date()): DemoDb {
     payments: history.payments,
     declines: [],
     documents,
+    ...market,
+    teamAdded: {},
     sessionUserId: null,
   };
 }
@@ -180,6 +215,8 @@ export function bringToNow(db: DemoDb, now: number = Date.now()): DemoDb {
     Date.parse(db.createdAt),
     ...db.requests.map((r) => Date.parse(r.updatedAt)),
     ...db.events.map((e) => Date.parse(e.createdAt)),
+    ...db.jobs.map((j) => Date.parse(j.createdAt)),
+    ...db.messages.map((m) => Date.parse(m.createdAt)),
   );
   const shift = now - latest;
   if (!(shift >= PAUSE_AFTER_MS)) return db;

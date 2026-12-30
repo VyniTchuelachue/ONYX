@@ -1,8 +1,9 @@
 # ONYX
 
-Roadside assistance for Douala and Cameroon's intercity roads: drivers describe a problem,
-get safe first steps, and reach verified mechanics, auto electricians, tyre repairers and
-tow trucks — even offline.
+The marketplace for car repair in Douala and on Cameroon's intercity roads. Drivers search
+verified mechanics, auto electricians, tyre repairers and tow trucks, post a job and compare
+proposals, or order a fixed-price service. They pay the professional once the work is done.
+In an emergency they send a breakdown request in a minute, and the safety guide works offline.
 
 ## Structure
 
@@ -38,8 +39,8 @@ copy `apps/web/.env.example` to `apps/web/.env.local` and fill it in.
 1. Create a project, then apply `supabase/migrations/*.sql` in order (SQL editor, or
    `npx supabase link` + `npx supabase db push`).
 2. Optional development data: run `supabase/seed.sql` (regenerate with `npm run db:seed`).
-3. Make yourself an admin:
-   `update public.profiles set role = 'admin' where email = 'you@example.com';`
+3. Sign up on the site with your own address, then name yourself owner in the SQL editor:
+   `select public.make_owner('you@example.com');` (see The ONYX team).
 4. Sign-up confirmations and password resets are emailed by Supabase Auth:
    - Authentication → URL Configuration: set the Site URL to your production address (on
      Vercel, the one under Settings → Domains, e.g. `https://onyx-xxxx.vercel.app`) and add
@@ -67,8 +68,8 @@ copy `apps/web/.env.example` to `apps/web/.env.local` and fill it in.
 ### Checks
 
 ```bash
-npm test           # core unit tests (59): rules, triage, i18n parity, alerts, accounts, demo job flow
-npm run db:test    # 89 checks: migrations + RLS + job lifecycle + alerts + account deletion in embedded Postgres
+npm test           # core unit tests: rules, triage, i18n parity, alerts, accounts, demo job flow, marketplace
+npm run db:test    # 169 checks: migrations + RLS + job lifecycle + marketplace + alerts + account deletion in embedded Postgres
 npm run typecheck
 ```
 
@@ -79,10 +80,42 @@ output, prompt caching, server-side refusal fallback). Set `ANTHROPIC_MODEL=clau
 for roughly 40× lower cost per message. Without a key, or offline, the built-in FR/EN
 safety guide answers instead.
 
+## Two apps, one website
+
+- **ONYX** for drivers, on the main address (`NEXT_PUBLIC_SITE_URL`).
+- **ONYX Pro** for technicians, on its own address (`NEXT_PUBLIC_PRO_URL`, e.g.
+  `https://pro.your-domain`), added as a second domain of the same Vercel project.
+
+Browsers only install two separate apps from two addresses. Both are the same build:
+`apps/web/src/proxy.ts` decides which pages each address serves, `src/server/manifest.ts`
+describes each app to phones, and `src/lib/apps.tsx` picks the app to suggest (technicians are
+always offered ONYX Pro). Signing in is separate on each address. Add both addresses, followed
+by `/**`, to Supabase → Authentication → URL Configuration → Redirect URLs. The address must
+start with `pro.`: the service worker relies on it.
+
+To see both locally: `NEXT_PUBLIC_SITE_URL=http://localhost:3000
+NEXT_PUBLIC_PRO_URL=http://pro.localhost:3000 npm run dev`.
+
+## The ONYX team
+
+| Level | Can do |
+|---|---|
+| Owner | Everything, including naming other owners |
+| Administrator | The whole platform, money included; adds administrators and managers, removes managers |
+| Manager | For employees: technicians, requests, reviews. No amounts, no team |
+
+- Nobody can sign up for these. The first owner is named from the Supabase SQL editor with
+  `make_owner()`; after that, access is given to existing accounts on the Team page.
+- The space is at `/equipe` on the main address. There is no link to it and no separate sign-in
+  page: members sign in like everyone else and are taken there. For anyone else the address
+  answers "page not found" (`src/server/team-pass.ts`). What really protects the data is the
+  database: see `supabase/migrations/20261231090000_team.sql`.
+
 ## Phone alerts
 
 Technicians get each new request near them, and drivers each step of their job (accepted,
-on the way, arrived, quote, done), even with ONYX closed. They turn alerts on from the
+on the way, arrived, quote, done), even with ONYX closed. A professional is also alerted when a
+client hires them. New proposals and messages show inside ONYX only, without a phone alert. They turn alerts on from the
 dashboard, their profile, or the tracking page. How it works: the database logs every step
 of a job; a trigger asks `POST /api/v1/push/dispatch` to send alerts; that route asks the
 database who should hear about it (`push_targets()`, same rules as the technician inbox),
@@ -111,9 +144,10 @@ stays open in the background.
 
 | Area | Routes |
 |---|---|
-| Driver | `/` home, `/assistant` (text or voice), `/technicians` list + map, `/technicians/[id]`, `/request/new` wizard, `/requests` + `/requests/[id]` live tracking, quotes, payment and review, `/offline`, `/profile` |
-| Technician | `/pro` dashboard + inbox, `/pro/jobs` + `/pro/jobs/[id]` (status, diagnosis, quote, completion), `/pro/onboarding`, `/pro/profile` (listing + verification documents) |
-| Admin | `/admin` overview, `/admin/technicians` verification, `/admin/requests`, `/admin/payments` (commissions), `/admin/quality` (ratings, performance) |
+| Everyone | `/` landing (dashboard once signed in), `/how-it-works`, `/app` install page, `/technicians` list + map, `/technicians/[id]`, `/services` fixed-price services, `/services/[id]`, `/assistant` (text or voice), `/offline` |
+| Client | `/jobs` + `/jobs/new` + `/jobs/[id]` (proposals, shortlist, hire), `/services/[id]/order`, `/request/new` urgent breakdown, `/requests` + `/requests/[id]` live tracking, quotes, payment and review, `/messages`, `/profile` |
+| Technician | `/pro` urgent inbox + job feed, `/pro/work/[id]` (send a proposal), `/pro/proposals`, `/pro/services`, `/pro/messages`, `/pro/jobs` + `/pro/jobs/[id]` (status, diagnosis, quote, completion), `/pro/onboarding`, `/pro/profile` (listing + verification documents) |
+| ONYX team | `/equipe` overview, `/equipe/technicians` verification, `/equipe/requests`, `/equipe/payments` (commissions), `/equipe/quality` (ratings, performance), `/equipe/team` (who has access) |
 | Account | `/auth/sign-in`, `/auth/sign-up`, `/auth/forgot-password`, `/auth/reset-password`, `/account/delete`, `/privacy`, `/demo` role picker |
 
 The service worker (`public/sw.js`) only registers in production builds (`npm run build`
@@ -124,7 +158,19 @@ then `npm start`).
 - Same Wi-Fi: run `npm run dev`, then open `http://<your-computer's-IP>:3000` on the phone.
   GPS and voice need HTTPS outside localhost, so on the phone pick your neighbourhood instead.
 - Deployed (e.g. Vercel, root directory `apps/web`): open the URL and use the browser's
-  "Add to Home screen" to install ONYX like an app, with offline support.
+  "Add to Home screen" to install ONYX like an app, with offline support. The site offers this
+  itself: a bar at the top (back 4 days after being closed), a suggestion after a hire, an order
+  or a finished job (every 3 days at most), and the `/app` page. The logic is in
+  `apps/web/src/lib/install.ts`.
+
+## Brand and pictures
+
+- Logo: `apps/web/src/components/brand.tsx`, drawn with curves, so sharp at any size. After
+  changing it, run `npm run icons`. ONYX has a green icon, ONYX Pro a black one. 4096 px
+  originals for app stores and print are in `brand/`.
+- Colours and type: `apps/web/src/app/globals.css`.
+- Photos in `apps/web/public/photos` and the demo portraits in `apps/web/public/people` are
+  AI-generated: the portraits belong to the fictional demo technicians only.
 
 ## Before launch
 

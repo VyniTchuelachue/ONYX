@@ -16,18 +16,21 @@ export function ActiveRequestBanner({ className }: { className?: string }) {
   return (
     <Link
       href={`/requests/${active.id}`}
-      className={cn('flex items-center gap-4 rounded-xl border border-gold/35 bg-gold/8 p-4 transition-colors hover:border-gold/60', className)}
+      className={cn('flex items-center gap-4 rounded-xl bg-brand-tint p-4 transition-colors hover:bg-brand/15', className)}
     >
-      <span className="road-dashes w-[3px] self-stretch rounded-full" aria-hidden="true" />
+      <span className="relative grid size-3 shrink-0 place-items-center" aria-hidden="true">
+        <span className="absolute size-3 rounded-full bg-brand/50 animate-pulse-ring" />
+        <span className="size-2.5 rounded-full bg-brand" />
+      </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] text-ink-3">{t('home.activeRequest')}</span>
-        <span className="block truncate font-wide text-[16px] font-semibold text-ink">
+        <span className="block truncate text-[16px] font-semibold text-ink">
           {t(`request.status.${active.status}`)}
           {active.technicianName ? `, ${active.technicianName}` : ''}
         </span>
         <span className="tabular block text-xs text-ink-3">{active.code}</span>
       </span>
-      <ChevronRight className="size-5 text-gold" aria-hidden="true" />
+      <ChevronRight className="size-5 text-brand" aria-hidden="true" />
     </Link>
   );
 }

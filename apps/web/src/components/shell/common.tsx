@@ -8,7 +8,8 @@ import { useSession } from '@/lib/session';
 import { useOnline } from '@/lib/online';
 import { useBackend } from '@/lib/backend';
 import { isDemo } from '@/lib/config';
-import { cn, initials } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import { Avatar } from '../ui/bits';
 
 export function LanguageToggle({ className }: { className?: string }) {
   const { locale, setLocale, t } = useI18n();
@@ -30,7 +31,7 @@ export function LanguageToggle({ className }: { className?: string }) {
           aria-label={l === 'fr' ? 'Français' : 'English'}
           onClick={() => choose(l)}
           className={cn(
-            'w-9 rounded-full text-xs font-semibold tracking-wide uppercase transition-colors',
+            'w-9 rounded-full text-xs font-semibold uppercase transition-colors',
             locale === l ? 'bg-surface-3 text-ink' : 'text-ink-3 hover:text-ink-2',
           )}
         >
@@ -58,12 +59,8 @@ export function AccountButton({ href = '/profile' }: { href?: string }) {
     );
   }
   return (
-    <Link
-      href={href}
-      aria-label={t('nav.profile')}
-      className="grid size-9 place-items-center rounded-full bg-surface-3 font-wide text-xs font-semibold text-gold-bright ring-1 ring-line-strong hover:ring-gold/50"
-    >
-      {initials(session.profile.fullName || session.email || '?')}
+    <Link href={href} aria-label={t('nav.profile')} className="rounded-full hover:ring-3 hover:ring-brand/20">
+      <Avatar name={session.profile.fullName || session.email || '?'} size="sm" />
     </Link>
   );
 }
@@ -75,7 +72,7 @@ export function DemoBadge({ className }: { className?: string }) {
     <Link
       href="/demo"
       title={t('auth.demoNotice')}
-      className={cn('rounded-full border border-violet/40 bg-violet/10 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-violet-soft', className)}
+      className={cn('rounded-full bg-violet/10 px-2 py-0.5 text-xs font-semibold text-violet-soft', className)}
     >
       {t('common.demo')}
     </Link>
@@ -87,10 +84,10 @@ export function OfflineBanner() {
   const { t } = useI18n();
   if (online) return null;
   return (
-    <div role="status" className="flex items-start gap-3 border-b border-gold/25 bg-gold/8 px-4 py-2.5 text-[13px] leading-snug text-ink-2 sm:px-6">
-      <WifiOff className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" />
+    <div role="status" className="flex items-start gap-3 border-b border-line bg-warn-tint px-4 py-2.5 text-[13px] leading-snug text-ink-2 sm:px-6">
+      <WifiOff className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden="true" />
       <p>
-        <span className="font-semibold text-gold-bright">{t('offline.bannerTitle')}.</span> {t('offline.banner')}
+        <span className="font-semibold text-warn">{t('offline.bannerTitle')}.</span> {t('offline.banner')}
       </p>
     </div>
   );
@@ -101,7 +98,7 @@ export function SkipLink() {
   return (
     <a
       href="#main"
-      className="sr-only z-50 rounded-md bg-gold px-4 py-2 font-medium text-onyx focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      className="sr-only z-50 rounded-md bg-brand px-4 py-2 font-medium text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
     >
       {t('common.skipToContent')}
     </a>

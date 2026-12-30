@@ -159,7 +159,7 @@ export interface LocalAlert {
 /** Demo alerts, and the confirmation shown when alerts are turned on. */
 export async function showLocalAlert(alert: LocalAlert, onOpen?: (url: string) => void) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  const options = { body: alert.body, tag: alert.tag, icon: '/icons/icon-192.png', badge: '/icons/badge-96.png', data: { url: alert.url } };
+  const options = { body: alert.body, tag: alert.tag, icon: alert.url.startsWith('/pro') ? '/icons/pro-192.png' : '/icons/icon-192.png', badge: '/icons/badge-96.png', data: { url: alert.url } };
   const registration = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
   if (registration) {
     await registration.showNotification(alert.title, options);

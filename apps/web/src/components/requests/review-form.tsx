@@ -23,8 +23,8 @@ export function ReviewForm({ requestId }: { requestId: string }) {
 
   const shown = hover || rating;
   return (
-    <section className="rounded-xl border border-gold/40 bg-surface-1 p-5">
-      <h2 className="font-wide text-[17px] font-semibold text-ink">{t('request.reviewTitle')}</h2>
+    <section className="rounded-xl border border-brand/40 bg-surface-1 p-5">
+      <h2 className="text-[17px] font-semibold text-ink">{t('request.reviewTitle')}</h2>
       <div className="mt-4 flex gap-1" role="radiogroup" aria-label={t('request.reviewTitle')} onMouseLeave={() => setHover(0)}>
         {[1, 2, 3, 4, 5].map((n) => (
           <button
@@ -37,7 +37,7 @@ export function ReviewForm({ requestId }: { requestId: string }) {
             onClick={() => setRating(n)}
             className="grid size-12 place-items-center rounded-full transition-transform active:scale-90"
           >
-            <Star className={cn('size-8 transition-colors', n <= shown ? 'fill-gold-bright text-gold-bright' : 'text-ink-3/60')} aria-hidden="true" />
+            <Star className={cn('size-8 transition-colors', n <= shown ? 'fill-star text-star' : 'text-ink-3/60')} aria-hidden="true" />
           </button>
         ))}
       </div>

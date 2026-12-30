@@ -99,7 +99,7 @@ function Wizard({ startAtDocuments }: { startAtDocuments: boolean }) {
       <ol className="mb-7 grid grid-cols-4 gap-1.5" aria-label={t('requestNew.stepOf', { current: step, total: 4 })}>
         {STEPS.map((s, i) => (
           <li key={s}>
-            <span className={cn('block h-[3px] rounded-full', i < step ? 'bg-gold' : 'bg-line-strong')} aria-hidden="true" />
+            <span className={cn('block h-[3px] rounded-full', i < step ? 'bg-brand' : 'bg-line-strong')} aria-hidden="true" />
             <span className={cn('mt-2 block text-[12px]', i + 1 === step ? 'font-medium text-ink' : 'text-ink-3')}>{t(`onboarding.steps.${s}`)}</span>
           </li>
         ))}
@@ -110,14 +110,14 @@ function Wizard({ startAtDocuments }: { startAtDocuments: boolean }) {
       {step === 3 && <ZoneFields form={form} />}
       {step === 4 && (
         <section>
-          <h2 className="mb-1 font-wide text-[18px] font-semibold text-ink">{t('onboarding.documentsTitle')}</h2>
+          <h2 className="mb-1 text-[18px] font-semibold text-ink">{t('onboarding.documentsTitle')}</h2>
           <DocumentsSection />
         </section>
       )}
 
       <div
         className={cn(
-          'fixed inset-x-0 z-20 border-t border-line bg-onyx/95 backdrop-blur lg:bottom-0 lg:left-[248px] lg:pb-0',
+          'fixed inset-x-0 z-20 border-t border-line bg-white/95 backdrop-blur lg:bottom-0 lg:left-[248px] lg:pb-0',
           // The pro navigation appears once the listing exists.
           listing ? 'bottom-[calc(64px+var(--safe-bottom))]' : 'bottom-0 pb-safe',
         )}

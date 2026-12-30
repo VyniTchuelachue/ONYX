@@ -1,0 +1,41 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { config as app } from './lib/config';
+import { appForHost } from './lib/served-app';
+import { isTeamPass, TEAM_COOKIE, TEAM_HOME } from './server/team-pass';
+
+const under = (path: string, bases: readonly string[]) => bases.some((b) => path === b || path.startsWith(`${b}/`));
+
+/** Pages of the driver app that ONYX Pro replaces with its own. */
+const PRO_VERSION: Record<string, string> = { '/': '/pro', '/app': '/pro/app', '/profile': '/pro/account', '/messages': '/pro/messages' };
+/** Pages both apps serve. Everything else belongs to the driver app. */
+const SHARED = ['/pro', '/auth', '/account', '/privacy', '/demo'] as const;
+
+export function proxy(req: NextRequest) {
+  const { pathname, search } = req.nextUrl;
+
+  if (under(pathname, [TEAM_HOME])) {
+    if (appForHost(req.headers.get('host')) === 'pro' || !isTeamPass(req.cookies.get(TEAM_COOKIE)?.value)) {
+      // Exactly what a page that never existed answers.
+      return NextResponse.rewrite(new URL('/introuvable', req.url));
+    }
+    const res = NextResponse.next();
+    res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    // Tells the service worker not to keep a copy on the device.
+    res.headers.set('X-Onyx-Private', '1');
+    return res;
+  }
+
+  if (appForHost(req.headers.get('host')) === 'pro' && !under(pathname, SHARED)) {
+    const own = PRO_VERSION[pathname];
+    if (own) return NextResponse.redirect(new URL(`${own}${search}`, app.proUrl!));
+    if (app.siteUrl) return NextResponse.redirect(new URL(`${pathname}${search}`, app.siteUrl));
+  }
+  // ONYX Pro is installed from its own address only.
+  if (pathname === '/pro/app' && app.proUrl && appForHost(req.headers.get('host')) !== 'pro') return NextResponse.redirect(new URL('/pro/app', app.proUrl));
+  return NextResponse.next();
+}
+
+export const config = {
+  // Pages only: not the API, not files.
+  matcher: ['/((?!api/|_next/|.*\\.[a-zA-Z0-9]+$).*)'],
+};

@@ -3,28 +3,41 @@ import type {
   CorridorId,
   DocumentKind,
   IssueCategory,
+  JobStatus,
+  JobTiming,
   Locale,
   PaymentMethod,
   PaymentStatus,
+  ProposalStart,
+  ProposalStatus,
   QuoteStatus,
+  RequestSource,
   RequestStatus,
   ReviewTag,
   Specialty,
   UrgencyLevel,
+  TeamLevel,
   UserRole,
   VehicleType,
   VerificationStatus,
 } from '../../constants';
 import type {
+  Conversation,
   InboxItem,
+  JobListing,
+  JobPost,
+  Message,
   Payment,
   Profile,
+  Proposal,
   Quote,
   QuoteItem,
   RequestEvent,
   RequestListItem,
   Review,
+  ServiceOffer,
   ServiceRequest,
+  ServiceTier,
   Technician,
   TechnicianDocument,
   TechnicianPerformance,
@@ -32,6 +45,7 @@ import type {
   TechnicianWithDistance,
   Vehicle,
 } from '../../types';
+import { shortName } from '../../domain/market';
 
 /** Columns anyone may read. Private columns are only returned by get_my_technician / admin_technicians. */
 export const TECH_COLUMNS =
@@ -66,6 +80,7 @@ export function mapProfile(r: Row): Profile {
   return {
     id: r.id,
     role: r.role as UserRole,
+    teamLevel: (r.team_level as TeamLevel | null) ?? null,
     fullName: r.full_name ?? '',
     email: r.email ?? null,
     phone: r.phone ?? null,
@@ -131,6 +146,11 @@ export function mapRequest(r: Row): ServiceRequest {
     requestedTechnicianId: r.requested_technician_id ?? null,
     technicianId: r.technician_id ?? null,
     status: r.status as RequestStatus,
+    source: (r.source ?? 'sos') as RequestSource,
+    title: r.title ?? null,
+    agreedPrice: numOrNull(r.agreed_price),
+    jobPostId: r.job_post_id ?? null,
+    serviceId: r.service_id ?? null,
     category: r.category as IssueCategory,
     description: r.description ?? '',
     urgency: r.urgency as UrgencyLevel,
@@ -250,6 +270,8 @@ export function mapInboxItem(r: Row): InboxItem {
     approxLocation: { lat: num(r.approx_lat), lng: num(r.approx_lng) },
     distanceKm: num(r.distance_km),
     isDirect: Boolean(r.is_direct),
+    title: r.title ?? null,
+    agreedPrice: numOrNull(r.agreed_price),
     createdAt: r.created_at,
   };
 }
@@ -266,7 +288,7 @@ export function mapPerformance(r: Row): TechnicianPerformance {
     avgResponseMinutes: numOrNull(r.avg_response_minutes),
     ratingAvg: num(r.rating_avg),
     ratingCount: num(r.rating_count),
-    revenue30d: num(r.revenue_30d),
+    revenue30d: r.revenue_30d === null ? null : num(r.revenue_30d),
   };
 }
 
@@ -288,4 +310,80 @@ export function mapDetailRow(r: Row) {
     review: review ? mapReview(review) : null,
     payment: payment ? mapPayment(payment) : null,
   };
+}
+
+/** The client's own row counts `proposals`; professionals get `proposal_count` from the database. */
+export function mapJob(r: Row): JobPost {
+  const proposals = r.proposals as Row[] | undefined;
+  return {
+    id: r.id,
+    clientId: r.client_id ?? null,
+    clientName: r.client_name ?? shortName(r.contact_name ?? ''),
+    title: r.title,
+    description: r.description,
+    specialty: r.specialty as Specialty,
+    vehicle: { type: 'car', ...(r.vehicle ?? {}) } as Vehicle,
+    budget: numOrNull(r.budget),
+    timing: r.timing as JobTiming,
+    placeLabel: r.place_label ?? null,
+    status: r.status as JobStatus,
+    requestId: r.request_id ?? null,
+    proposalCount: proposals ? proposals.filter((p) => p.status !== 'withdrawn').length : num(r.proposal_count),
+    createdAt: r.created_at,
+  };
+}
+
+export function mapProposal(r: Row): Proposal {
+  return {
+    id: r.id,
+    jobId: r.job_id,
+    technicianId: r.technician_id,
+    price: num(r.price),
+    start: r.start as ProposalStart,
+    durationHours: num(r.duration_hours, 1),
+    message: r.message,
+    status: r.status as ProposalStatus,
+    createdAt: r.created_at,
+  };
+}
+
+export function mapJobListing(r: Row): JobListing {
+  return {
+    ...mapJob(r),
+    approxLocation: { lat: num(r.approx_lat), lng: num(r.approx_lng) },
+    distanceKm: num(r.distance_km),
+    myProposal: r.my_proposal ? mapProposal(r.my_proposal) : null,
+  };
+}
+
+export function mapService(r: Row): ServiceOffer {
+  return {
+    id: r.id,
+    technicianId: r.technician_id,
+    title: r.title,
+    description: r.description,
+    specialty: r.specialty as Specialty,
+    tiers: (r.tiers ?? []) as ServiceTier[],
+    active: Boolean(r.active),
+    ordersCount: num(r.orders_count),
+    createdAt: r.created_at,
+  };
+}
+
+export function mapConversation(r: Row): Conversation {
+  return {
+    id: r.id,
+    clientName: r.client_name ?? '',
+    technicianId: r.technician_id,
+    technicianName: r.technician_name,
+    technicianPhotoUrl: r.technician_photo_url ?? null,
+    side: r.side,
+    lastMessage: r.last_message ?? null,
+    lastMessageAt: r.last_message_at,
+    unread: num(r.unread),
+  };
+}
+
+export function mapMessage(r: Row): Message {
+  return { id: r.id, conversationId: r.conversation_id, from: r.sender, body: r.body, createdAt: r.created_at };
 }

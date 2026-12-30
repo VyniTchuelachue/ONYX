@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { KeyRound } from 'lucide-react';
 import { toast } from 'sonner';
@@ -8,7 +7,7 @@ import { useI18n } from '@/lib/i18n';
 import { useBackend } from '@/lib/backend';
 import { useSession } from '@/lib/session';
 import { errorMessage, fieldMessages } from '@/lib/errors';
-import { homeFor } from '@/lib/redirects';
+import { useEnter } from '@/lib/redirects';
 import { Field, PasswordInput } from '@/components/ui/field';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -19,7 +18,7 @@ import { Spinner } from '@/components/ui/spinner';
  */
 export default function ResetPasswordPage() {
   const { t } = useI18n();
-  const router = useRouter();
+  const enter = useEnter();
   const backend = useBackend();
   const session = useSession();
   const [password, setPassword] = useState('');
@@ -32,7 +31,7 @@ export default function ResetPasswordPage() {
   if (session.status === 'loading') {
     return (
       <div role="status" className="grid place-items-center pt-16">
-        <Spinner className="size-6 text-gold" />
+        <Spinner className="size-6 text-brand" />
         <span className="sr-only">{t('common.loading')}</span>
       </div>
     );
@@ -41,7 +40,7 @@ export default function ResetPasswordPage() {
   if (session.status === 'signed-out') {
     return (
       <div className="pt-6 text-center">
-        <span className="mx-auto grid size-14 place-items-center rounded-full border border-line bg-surface-1 text-gold">
+        <span className="mx-auto grid size-14 place-items-center rounded-full border border-line bg-surface-1 text-brand">
           <KeyRound className="size-6" aria-hidden="true" />
         </span>
         <h1 className="mt-5 font-display text-[26px] text-ink">{t('auth.resetTitle')}</h1>
@@ -67,7 +66,7 @@ export default function ResetPasswordPage() {
     try {
       await backend.auth.updatePassword(password);
       toast.success(t('auth.passwordUpdated'));
-      router.replace(homeFor(role));
+      enter(role);
     } catch (e) {
       const fields = fieldMessages(t, e);
       if (fields.password) setFieldError(fields.password);

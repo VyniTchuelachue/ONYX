@@ -1,119 +1,88 @@
 /**
- * Generates app icons and brand crops from the source artwork at the repo root
- * (Icon.png = app icon, Logo.jpeg = full lockup). Run after changing the artwork:
+ * Draws every app icon, the logo files and the social preview from the logo's paths (the same
+ * ones as in apps/web/src/components/brand.tsx). Run after changing the logo:
  *
  *   npm run icons
+ *
+ * The logo is a drawing made of curves, not a photo: it is sharp at any size. Each picture is
+ * drawn at 4096 px, then reduced once to its final size, which gives the cleanest edges.
  */
 import sharp from 'sharp';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pub = path.join(root, 'apps/web/public');
 const appDir = path.join(root, 'apps/web/src/app');
-mkdirSync(path.join(pub, 'icons'), { recursive: true });
-mkdirSync(path.join(pub, 'brand'), { recursive: true });
+/** Large originals for app stores, print and social networks. Not part of the website. */
+const masters = path.join(root, 'brand');
+for (const dir of [path.join(pub, 'icons'), path.join(pub, 'brand'), masters]) mkdirSync(dir, { recursive: true });
 
-/** Bounding box of pixels matching `test` within an optional region. */
-async function bbox(file, test, region) {
-  const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  const [x0, y0, x1, y1] = region ?? [0, 0, info.width, info.height];
-  let minX = Infinity, minY = Infinity, maxX = -1, maxY = -1;
-  for (let y = y0; y < y1; y++) {
-    for (let x = x0; x < x1; x++) {
-      const i = (y * info.width + x) * 3;
-      if (test(data[i], data[i + 1], data[i + 2])) {
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-      }
-    }
-  }
-  return { left: minX, top: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
+const brand = readFileSync(path.join(root, 'apps/web/src/components/brand.tsx'), 'utf8');
+const [mark, letters] = [...brand.matchAll(/'(M[^']+Z)'/g)].map((m) => m[1]);
+const GREEN = '#007A5E';
+const INK = '#16201C';
+const FULL = 4096;
+
+const svg = (w, h, body, box = `0 0 ${w} ${h}`) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${w}" height="${h}">${body}</svg>`;
+/** The white mark centred on the app's colour, filling `scale` of a 100-unit square. */
+const icon = (color, scale, radius = 0) =>
+  `<rect width="100" height="100" rx="${radius}" fill="${color}"/><path transform="translate(${50 - 50 * scale} ${50.5 - 50 * scale}) scale(${scale})" d="${mark}" fill="#fff"/>`;
+
+/** Draw at 4096 px, then reduce to `size`. */
+async function png(body, size, file, box = '0 0 100 100') {
+  const [, , w, h] = box.split(' ').map(Number);
+  const large = await sharp(Buffer.from(svg(FULL, Math.round((FULL * h) / w), body, box)), { limitInputPixels: false }).png().toBuffer();
+  const out = size === FULL ? sharp(large) : sharp(large).resize({ width: size, kernel: 'lanczos3' });
+  await out.png({ compressionLevel: 9 }).toFile(file);
 }
 
-const isGold = (r, g, b) => r > 170 && g > 120 && b < 140 && r - b > 60;
-const isInk = (r, g, b) => Math.max(r, g, b) > 40;
-
-const ICON = path.join(root, 'Icon.png');
-const LOGO = path.join(root, 'Logo.jpeg');
-
-// 1. The round emblem (gold ring + gem + road), cut to a clean circle on transparency.
-const ring = await bbox(ICON, isGold);
-const side = Math.max(ring.width, ring.height) + 2;
-const emblemBox = {
-  left: Math.round(ring.left + ring.width / 2 - side / 2),
-  top: Math.round(ring.top + ring.height / 2 - side / 2),
-  width: side,
-  height: side,
-};
-const circle = Buffer.from(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}"><circle cx="${side / 2}" cy="${side / 2}" r="${side / 2 - 1}" fill="#fff"/></svg>`,
+// ONYX is green, ONYX Pro is black: told apart at a glance on a home screen.
+const APPS = [
+  { color: GREEN, icon: 'icon', maskable: 'maskable', master: 'onyx' },
+  { color: INK, icon: 'pro', maskable: 'pro-maskable', master: 'onyx-pro' },
+];
+await Promise.all(
+  APPS.flatMap((a) => {
+    const rounded = icon(a.color, 0.62, 23);
+    // Android and iOS cut their own shape: these are full squares, the first within the 80% safe zone.
+    const safe = icon(a.color, 0.52);
+    const square = icon(a.color, 0.6);
+    writeFileSync(path.join(pub, `icons/${a.icon}.svg`), svg(100, 100, icon(a.color, 0.68, 23)));
+    writeFileSync(path.join(masters, `${a.master}-app-icon.svg`), svg(1024, 1024, square, '0 0 100 100'));
+    return [
+      ...[192, 512, 1024].map((s) => png(rounded, s, path.join(pub, `icons/${a.icon}-${s}.png`))),
+      ...[512, 1024].map((s) => png(safe, s, path.join(pub, `icons/${a.maskable}-${s}.png`))),
+      png(icon(a.color, 0.68, 23), 96, path.join(pub, `icons/${a.icon}-96.png`)),
+      png(square, 180, path.join(pub, `icons/${a.icon}-apple.png`)),
+      png(square, FULL, path.join(masters, `${a.master}-app-icon-4096.png`)),
+    ];
+  }),
 );
-const emblemBuf = await sharp(ICON)
-  .extract(emblemBox)
-  .ensureAlpha()
-  .composite([{ input: circle, blend: 'dest-in' }])
-  .png()
-  .toBuffer();
+// The Android status bar only keeps the shape.
+await png(`<path transform="translate(6 7) scale(.88)" d="${mark}" fill="#fff"/>`, 96, path.join(pub, 'icons/badge-96.png'));
 
-await sharp(emblemBuf).resize(256, 256).png().toFile(path.join(pub, 'brand/emblem.png'));
+const wordmark = (m, l) => `<path d="${mark}" fill="${m}"/><path d="${letters}" fill="${l}"/>`;
+const LOGO_BOX = '0 -2 414 141';
+writeFileSync(path.join(pub, 'brand/logo.svg'), svg(414, 141, wordmark(GREEN, INK), LOGO_BOX));
+writeFileSync(path.join(pub, 'brand/mark.svg'), svg(100, 100, `<path d="${mark}" fill="${GREEN}"/>`));
+writeFileSync(path.join(masters, 'onyx-logo.svg'), svg(414, 141, wordmark(GREEN, INK), LOGO_BOX));
+await png(wordmark(GREEN, INK), FULL, path.join(masters, 'onyx-logo-4096.png'), LOGO_BOX);
+await png(wordmark('#fff', '#fff'), FULL, path.join(masters, 'onyx-logo-white-4096.png'), LOGO_BOX);
 
-// 2. App icons: emblem on true black. "any" icons fill ~88%, maskable icons stay in the 80% safe zone.
-async function onBlack(size, scale, file) {
-  const inner = Math.round(size * scale);
-  const img = await sharp(emblemBuf).resize(inner, inner).png().toBuffer();
-  await sharp({ create: { width: size, height: size, channels: 4, background: '#000000' } })
-    .composite([{ input: img, gravity: 'center' }])
-    .png()
-    .toFile(file);
-}
-await onBlack(192, 0.88, path.join(pub, 'icons/icon-192.png'));
-await onBlack(512, 0.88, path.join(pub, 'icons/icon-512.png'));
-await onBlack(512, 0.66, path.join(pub, 'icons/maskable-512.png'));
-await onBlack(180, 0.78, path.join(appDir, 'apple-icon.png'));
-await onBlack(64, 0.96, path.join(appDir, 'icon.png'));
+// Link previews: the hero photo under the white logo. Full colour detail keeps the letters clean.
+await sharp(path.join(pub, 'photos/hero.webp'))
+  .resize(1200, 630, { fit: 'cover', position: 'right', kernel: 'lanczos3' })
+  .composite([
+    {
+      input: Buffer.from(
+        svg(1200, 630, `<defs><linearGradient id="g"><stop offset="0" stop-color="${INK}" stop-opacity=".85"/><stop offset=".75" stop-color="${INK}" stop-opacity="0"/></linearGradient></defs>
+          <rect width="1200" height="630" fill="url(#g)"/><g transform="translate(80 255) scale(1.15)">${wordmark('#fff', '#fff')}</g>`),
+      ),
+    },
+  ])
+  .jpeg({ quality: 92, chromaSubsampling: '4:4:4', mozjpeg: true })
+  .toFile(path.join(appDir, 'opengraph-image.jpg'));
 
-// 3. Wordmark lockup (emblem-O + NYX) without the tagline, for headers on black.
-const lockup = await bbox(LOGO, isInk, [80, 340, 960, 590]);
-const lockPad = 6;
-await sharp(LOGO)
-  .extract({
-    left: lockup.left - lockPad,
-    top: lockup.top - lockPad,
-    width: lockup.width + lockPad * 2,
-    height: lockup.height + lockPad * 2,
-  })
-  .resize({ width: 480 })
-  .png()
-  .toFile(path.join(pub, 'brand/wordmark.png'));
-
-// 4. Social preview: the full logo.
-await sharp(LOGO).resize(1200, 630, { fit: 'contain', background: '#000000' }).jpeg({ quality: 86 }).toFile(path.join(appDir, 'opengraph-image.jpg'));
-
-// 5. Alert badge for the Android status bar: only its alpha channel is shown, so the gold
-//    ring and road become a white silhouette (masked at full size, then scaled down smoothly).
-{
-  const { data, info } = await sharp(emblemBuf).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const mask = Buffer.alloc(info.width * info.height * 4);
-  const c = info.width / 2;
-  for (let i = 0; i < info.width * info.height; i++) {
-    const [r, g, b, a] = [data[i * 4], data[i * 4 + 1], data[i * 4 + 2], data[i * 4 + 3]];
-    const x = i % info.width;
-    const y = Math.floor(i / info.width);
-    // The ring, and the road in the lower half; the gold facet top-left would read as a smudge.
-    const onRing = Math.hypot(x - c, y - c) > c * 0.86;
-    mask.fill(255, i * 4, i * 4 + 3);
-    mask[i * 4 + 3] = a > 0 && isGold(r, g, b) && (onRing || y > info.height * 0.45) ? 255 : 0;
-  }
-  await sharp(mask, { raw: { width: info.width, height: info.height, channels: 4 } })
-    .resize(96, 96)
-    .png()
-    .toFile(path.join(pub, 'icons/badge-96.png'));
-}
-
-console.log('ring', ring, '→ emblem', emblemBox);
-console.log('lockup', lockup);
-console.log('Icons written to apps/web/public/icons, apps/web/public/brand and apps/web/src/app');
+console.log('Icons written to apps/web/public/icons and brand; 4096 px originals to brand/');

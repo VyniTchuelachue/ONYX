@@ -10,6 +10,7 @@ export const BACKEND_ERROR_CODES = [
   'invalid_credentials',
   'email_taken',
   'email_not_confirmed',
+  'email_not_sent',
   'network',
   'unknown',
 ] as const;

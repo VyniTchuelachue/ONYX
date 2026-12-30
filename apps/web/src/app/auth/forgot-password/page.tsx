@@ -1,13 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { MailCheck } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useBackend } from '@/lib/backend';
 import { errorMessage, fieldMessages } from '@/lib/errors';
-import { homeFor } from '@/lib/redirects';
+import { useEnter } from '@/lib/redirects';
 import { isDemo } from '@/lib/config';
 import { Field, Input } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
@@ -15,7 +14,7 @@ import { DemoRolePicker } from '@/components/demo-role-picker';
 
 export default function ForgotPasswordPage() {
   const { t } = useI18n();
-  const router = useRouter();
+  const enter = useEnter();
   const backend = useBackend();
   const [email, setEmail] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -47,11 +46,11 @@ export default function ForgotPasswordPage() {
       {isDemo ? (
         <>
           <p className="mt-3 text-[15px] leading-relaxed text-ink-2">{t('auth.forgotDemo')}</p>
-          <DemoRolePicker className="mt-6" onDone={(role) => router.replace(homeFor(role))} />
+          <DemoRolePicker className="mt-6" onDone={(role) => enter(role)} />
         </>
       ) : sentTo ? (
         <div role="status" className="mt-6 flex gap-3.5 rounded-xl border border-line bg-surface-1 p-4">
-          <MailCheck className="mt-0.5 size-6 shrink-0 text-gold" aria-hidden="true" />
+          <MailCheck className="mt-0.5 size-6 shrink-0 text-brand" aria-hidden="true" />
           <p className="text-[15px] leading-relaxed text-ink-2">{t('auth.linkSent', { email: sentTo })}</p>
         </div>
       ) : (
@@ -78,7 +77,7 @@ export default function ForgotPasswordPage() {
       )}
 
       <p className="mt-6 text-center">
-        <Link href="/auth/sign-in" className="text-[15px] font-medium text-gold-bright hover:underline">
+        <Link href="/auth/sign-in" className="text-[15px] font-medium text-brand hover:underline">
           {t('auth.backToSignIn')}
         </Link>
       </p>

@@ -110,9 +110,9 @@ export default function AssistantPage() {
   const lastAssistantId = [...conversation.messages].reverse().find((m) => m.role === 'assistant')?.id;
 
   return (
-    <PageContainer className="flex min-h-[calc(100dvh-56px-88px)] flex-col lg:min-h-[calc(100dvh-56px-48px)]">
+    <PageContainer className="flex min-h-[calc(100dvh-60px-112px)] flex-col lg:min-h-[calc(100dvh-72px-48px)]">
       <header className="flex items-center justify-between gap-4 pt-5 pb-4 sm:pt-8">
-        <h1 className="font-display text-[27px] leading-tight text-ink sm:text-[34px]">{t('assistant.title')}</h1>
+        <h1 className="font-display text-[30px] leading-tight text-ink sm:text-[40px]">{t('assistant.title')}</h1>
         {conversation.messages.length > 0 && (
           <Button
             variant="ghost"
@@ -166,7 +166,7 @@ export default function AssistantPage() {
         {busy && (
           <div className="flex items-center gap-3" role="status">
             <AssistantAvatar />
-            <span className="gem-ring rounded-full bg-surface-1 px-4 py-2 text-sm text-ink-2 [&::before]:animate-gem-spin">
+            <span className="animate-pulse rounded-full bg-surface-2 px-4 py-2 text-sm text-ink-2">
               {t('assistant.thinking')}…
             </span>
           </div>
@@ -174,8 +174,8 @@ export default function AssistantPage() {
         <div ref={bottom} />
       </div>
 
-      <div className="sticky bottom-[calc(76px+var(--safe-bottom))] z-10 -mx-4 bg-gradient-to-t from-onyx from-60% to-transparent px-4 pt-6 pb-2 sm:-mx-6 sm:px-6 lg:bottom-0 lg:pb-6">
-        {notice && <p className="mb-2 text-[13px] text-gold-bright">{notice}</p>}
+      <div className="sticky bottom-[calc(64px+var(--safe-bottom))] z-10 -mx-4 bg-gradient-to-t from-white from-60% to-transparent px-4 pt-6 pb-2 sm:-mx-6 sm:px-6 lg:bottom-0 lg:pb-6">
+        {notice && <p className="mb-2 text-[13px] text-brand">{notice}</p>}
         <AskBox onSubmit={(text) => void send(text)} busy={busy} />
       </div>
     </PageContainer>

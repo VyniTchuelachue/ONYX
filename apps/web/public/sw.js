@@ -1,20 +1,25 @@
 /*
  * ONYX service worker.
  * - Pages: network first, falling back to the last cached copy, then to /offline.
- * - Build assets and brand images: cache first (their URLs are content-hashed or stable).
+ * - Build assets, brand images and photos: cache first (their URLs are content-hashed or stable).
  * - API calls and React Server Component payloads: always live (never cached).
  * The technician list itself lives in localStorage (the offline pack), not here.
  */
-const VERSION = 'onyx-v1';
+const VERSION = 'onyx-v4';
 const PAGES = `${VERSION}-pages`;
 const STATIC = `${VERSION}-static`;
-const PRECACHE = ['/', '/offline', '/assistant', '/technicians', '/brand/emblem.png', '/brand/wordmark.png', '/icons/icon-192.png'];
+// ONYX Pro, the technicians' app, is the same website on its own address (NEXT_PUBLIC_PRO_URL, "pro.…").
+const PRO = self.location.hostname.startsWith('pro.');
+const OFFLINE = PRO ? '/pro' : '/offline';
+const PRECACHE = PRO
+  ? ['/pro', '/pro/jobs', '/pro/proposals', '/pro/messages', '/icons/pro-192.png']
+  : ['/', '/offline', '/assistant', '/technicians', '/messages', '/jobs', '/icons/icon-192.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(PAGES)
-      .then((cache) => Promise.allSettled(PRECACHE.map((url) => cache.add(url))))
+      .then((cache) => Promise.allSettled(PRECACHE.map((url) => precache(cache, url))))
       .then(() => self.skipWaiting()),
   );
 });
@@ -36,7 +41,7 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/')) return;
   if (req.headers.get('RSC') === '1' || url.searchParams.has('_rsc')) return;
 
-  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/brand/') || url.pathname.startsWith('/icons/')) {
+  if (/^\/(_next\/static|brand|icons|people|photos)\//.test(url.pathname)) {
     event.respondWith(cacheFirst(req));
     return;
   }
@@ -63,7 +68,7 @@ self.addEventListener('push', (event) => {
       tag: typeof data.tag === 'string' ? data.tag : undefined,
       renotify: typeof data.tag === 'string',
       lang: typeof data.lang === 'string' ? data.lang : undefined,
-      icon: '/icons/icon-192.png',
+      icon: typeof data.url === 'string' && data.url.startsWith('/pro') ? '/icons/pro-192.png' : '/icons/icon-192.png',
       badge: '/icons/badge-96.png',
       vibrate: [120, 60, 120],
       data: { url: typeof data.url === 'string' ? data.url : '/' },
@@ -98,6 +103,20 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
+/* A saved page only works offline with its scripts and styles: keep them too. */
+async function precache(pages, url) {
+  const res = await fetch(url, { cache: 'no-cache' });
+  // A redirected answer can't stand in for a page.
+  if (!res.ok || res.redirected) return;
+  const isPage = (res.headers.get('content-type') || '').includes('text/html');
+  await pages.put(url, res.clone());
+  if (!isPage) return;
+  const html = await res.text();
+  const cache = await caches.open(STATIC);
+  const assets = new Set(html.match(/\/_next\/static\/[^"'\\\s<>()]+\.(?:js|css|woff2)/g) || []);
+  await Promise.allSettled([...assets].map(async (asset) => (await cache.match(asset)) || cache.add(asset)));
+}
+
 async function cacheFirst(req) {
   const cache = await caches.open(STATIC);
   const hit = await cache.match(req);
@@ -111,15 +130,14 @@ async function networkFirst(req) {
   const cache = await caches.open(PAGES);
   try {
     const res = await fetchWithTimeout(req, 8000);
-    if (res.ok) cache.put(req, res.clone());
+    if (res.ok && !res.headers.has('X-Onyx-Private')) cache.put(req, res.clone());
     return res;
   } catch {
-    return (
-      (await cache.match(req, { ignoreSearch: true })) ||
-      (await cache.match('/offline')) ||
-      (await cache.match('/')) ||
-      Response.error()
-    );
+    const saved = await cache.match(req, { ignoreSearch: true });
+    if (saved) return saved;
+    // Go to the page kept for that, at its own address: shown under another one, the app would crash.
+    if (new URL(req.url).pathname !== OFFLINE && (await cache.match(OFFLINE))) return Response.redirect(OFFLINE, 302);
+    return Response.error();
   }
 }
 

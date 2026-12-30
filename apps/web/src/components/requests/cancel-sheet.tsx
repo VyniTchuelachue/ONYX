@@ -52,10 +52,10 @@ export function CancelSheet({
               role="radio"
               aria-checked={reason === r}
               onClick={() => setReason(r)}
-              className="flex h-12 w-full items-center gap-3 rounded-lg border border-line px-4 text-left text-[15px] text-ink-2 aria-checked:border-gold/60 aria-checked:text-ink"
+              className="flex h-12 w-full items-center gap-3 rounded-lg border border-line px-4 text-left text-[15px] text-ink-2 aria-checked:border-brand/60 aria-checked:text-ink"
             >
               <span className="grid size-5 place-items-center rounded-full border border-line-strong" aria-hidden="true">
-                {reason === r && <span className="size-2.5 rounded-full bg-gold" />}
+                {reason === r && <span className="size-2.5 rounded-full bg-brand" />}
               </span>
               {r}
             </button>

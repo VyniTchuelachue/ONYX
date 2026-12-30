@@ -28,7 +28,7 @@ export function LocationSheet({ open, onClose }: { open: boolean; onClose: () =>
         variant="secondary"
         size="lg"
         className="mb-6 w-full"
-        icon={<LocateFixed className="size-5 text-gold" />}
+        icon={<LocateFixed className="size-5 text-brand" />}
         loading={status === 'locating'}
         onClick={() => {
           locate();
@@ -56,7 +56,7 @@ function PlaceGroup({ title, places, selected, onChoose }: { title: string; plac
             type="button"
             onClick={() => onChoose(p)}
             aria-pressed={selected === p.name}
-            className="h-10 rounded-full border border-line bg-surface-2 px-3.5 text-[15px] text-ink-2 transition-colors hover:border-line-strong hover:text-ink aria-pressed:border-gold/60 aria-pressed:text-gold-bright"
+            className="h-10 rounded-full border border-line bg-surface-2 px-3.5 text-[15px] text-ink-2 transition-colors hover:border-line-strong hover:text-ink aria-pressed:border-brand/60 aria-pressed:text-brand"
           >
             {p.name}
           </button>

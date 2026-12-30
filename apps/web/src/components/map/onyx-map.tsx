@@ -112,5 +112,5 @@ export default function OnyxMap({
     if (m && target) m.panTo([target.point.lat, target.point.lng], { animate: true });
   }, [selectedId, markers]);
 
-  return <div ref={el} role="region" aria-label={label} className={cn('isolate z-0 h-full w-full', config.map.darken && 'onyx-map--darken', className)} />;
+  return <div ref={el} role="region" aria-label={label} className={cn('isolate z-0 h-full w-full', className)} />;
 }

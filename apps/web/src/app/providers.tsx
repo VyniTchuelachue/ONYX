@@ -7,6 +7,7 @@ import { Toaster } from 'sonner';
 import { isBackendError } from '@onyx/core/backend';
 import type { Locale } from '@onyx/core';
 import { I18nProvider } from '@/lib/i18n';
+import { ServedAppProvider, type AppKind } from '@/lib/apps';
 import { BackendProvider } from '@/lib/backend';
 import { SessionProvider } from '@/lib/session';
 import { LocationProvider } from '@/lib/location';
@@ -24,7 +25,7 @@ function ServiceWorkerRegistration() {
   return null;
 }
 
-export function Providers({ initialLocale, children }: { initialLocale: Locale; children: ReactNode }) {
+export function Providers({ initialLocale, app, children }: { initialLocale: Locale; app: AppKind; children: ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -41,6 +42,7 @@ export function Providers({ initialLocale, children }: { initialLocale: Locale; 
   );
 
   return (
+    <ServedAppProvider app={app}>
     <I18nProvider initialLocale={initialLocale}>
       <QueryClientProvider client={queryClient}>
         <BackendProvider>
@@ -53,12 +55,12 @@ export function Providers({ initialLocale, children }: { initialLocale: Locale; 
               </MotionConfig>
               <Toaster
                 position="top-center"
-                theme="dark"
+                theme="light"
                 offset={16}
                 mobileOffset={{ top: 'calc(12px + env(safe-area-inset-top))' }}
                 toastOptions={{
                   classNames: {
-                    toast: '!bg-surface-2 !border !border-line-strong !text-ink !rounded-lg !font-sans !shadow-2xl',
+                    toast: '!bg-white !border !border-line !text-ink !rounded-xl !font-sans !shadow-2xl',
                     description: '!text-ink-2',
                     success: '[&_[data-icon]]:!text-ok',
                     error: '[&_[data-icon]]:!text-danger-soft',
@@ -72,5 +74,6 @@ export function Providers({ initialLocale, children }: { initialLocale: Locale; 
         </BackendProvider>
       </QueryClientProvider>
     </I18nProvider>
+    </ServedAppProvider>
   );
 }

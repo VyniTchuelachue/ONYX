@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@onyx/core/backend';
 import { useBackend } from './backend';
+import { openTeamSpace } from './team';
 
 type SessionState =
   | { status: 'loading'; session: null }
@@ -48,6 +49,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       unsubscribe();
     };
   }, [backend, apply]);
+
+  // Keeps the team's pass fresh, and tells the menus where their space is.
+  const inTeam = state.session?.profile.role === 'admin';
+  useEffect(() => {
+    if (backend && inTeam) void openTeamSpace(backend);
+  }, [backend, inTeam]);
 
   const refresh = useCallback(async () => {
     if (backend) apply(await backend.auth.getSession());

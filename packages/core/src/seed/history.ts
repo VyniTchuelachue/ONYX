@@ -238,6 +238,7 @@ export function generateDemoHistory(technicians: TechnicianPrivate[], now: Date 
   const drivers: Profile[] = DRIVER_NAMES.map((name, i) => ({
     id: `00000000-0000-4000-9000-${(i + 1).toString(16).padStart(12, '0')}`,
     role: 'driver',
+    teamLevel: null,
     fullName: name,
     email: null,
     phone: `+237600001${(i + 1).toString().padStart(3, '0')}`,
@@ -273,6 +274,11 @@ export function generateDemoHistory(technicians: TechnicianPrivate[], now: Date 
       requestedTechnicianId: opts.requested?.id ?? null,
       technicianId: null,
       status: 'pending',
+      source: 'sos',
+      title: null,
+      agreedPrice: null,
+      jobPostId: null,
+      serviceId: null,
       category,
       description: pick(rand, DESCRIPTIONS[category]),
       urgency: urgencyFor(category),
@@ -469,6 +475,7 @@ export function generateDemoHistory(technicians: TechnicianPrivate[], now: Date 
   const demoDriver: Profile = {
     id: DEMO_USER_IDS.driver,
     role: 'driver',
+    teamLevel: null,
     fullName: 'Arielle Ekambi',
     email: 'arielle@demo.onyx',
     phone: '+237600002001',

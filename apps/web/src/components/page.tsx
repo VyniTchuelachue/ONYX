@@ -14,7 +14,7 @@ import { Button, ButtonLink } from './ui/button';
 import { EmptyState, Skeleton } from './ui/bits';
 
 export function PageContainer({ children, className, wide = false }: { children: ReactNode; className?: string; wide?: boolean }) {
-  return <div className={cn('mx-auto w-full px-4 sm:px-6', wide ? 'max-w-6xl' : 'max-w-2xl', className)}>{children}</div>;
+  return <div className={cn('mx-auto w-full px-4 sm:px-6', wide ? 'max-w-[1240px]' : 'max-w-2xl', className)}>{children}</div>;
 }
 
 export function PageHeader({
@@ -32,7 +32,7 @@ export function PageHeader({
 }) {
   const { t } = useI18n();
   return (
-    <header className={cn('pt-5 pb-5 sm:pt-8', className)}>
+    <header className={cn('pt-6 pb-6 sm:pt-10', className)}>
       {back && (
         <Link href={back} className="-ml-2 mb-3 inline-flex h-9 items-center gap-1 rounded-full pr-3 pl-1.5 text-sm text-ink-3 hover:text-ink">
           <ChevronLeft className="size-4" aria-hidden="true" />
@@ -41,7 +41,7 @@ export function PageHeader({
       )}
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="font-display text-[27px] leading-[1.1] text-ink sm:text-[34px]">{title}</h1>
+          <h1 className="font-display text-[30px] leading-[1.08] text-ink sm:text-[40px]">{title}</h1>
           {subtitle && <div className="mt-2 text-[15px] leading-relaxed text-ink-2">{subtitle}</div>}
         </div>
         {action}
@@ -78,8 +78,8 @@ export function SignInPrompt({ title, body }: { title?: ReactNode; body?: ReactN
             <ButtonLink href={`/auth/sign-in?next=${next}`} size="lg">
               {t('auth.signIn')}
             </ButtonLink>
-            <Link href={`/auth/sign-up?next=${next}`} className="text-sm text-ink-2 hover:text-ink">
-              {t('auth.noAccount')} <span className="text-gold-bright">{t('auth.signUp')}</span>
+            <Link href={pathname.startsWith('/pro') ? '/auth/sign-up?intent=technician' : `/auth/sign-up?next=${next}`} className="text-sm text-ink-2 hover:text-ink">
+              {t('auth.noAccount')} <span className="text-brand">{t('auth.signUp')}</span>
             </Link>
             {isDemo && backend?.auth.demo && (
               <Button variant="ghost" size="sm" onClick={() => void backend.auth.demo!.signInAs('driver')}>

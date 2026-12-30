@@ -19,9 +19,11 @@ function Jobs() {
   const [scope, setScope] = useState<'active' | 'history'>('active');
   const jobs = useJobs(scope);
   return (
-    <PageContainer>
+    <PageContainer className="max-w-4xl">
       <PageHeader title={t('pro.jobsTitle')} />
       <Segmented
+        className="sm:max-w-sm"
+        size="sm"
         label={t('pro.jobsTitle')}
         value={scope}
         onChange={setScope}

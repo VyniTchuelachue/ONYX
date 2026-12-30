@@ -7,13 +7,13 @@ import { cn } from '@/lib/utils';
  * Charts follow one rule set: thin marks with 4px rounded data-ends (square at the
  * baseline), a 2px surface gap between stacked fills, hairline solid grid, text in ink
  * tokens (never the series colour), a tooltip on hover/focus, and a table twin for
- * screen readers. The emphasis colour is a deeper gold that clears the lightness and
- * chroma checks on the dark surface; everything else is recessive grey.
+ * screen readers. The emphasis colour is the brand green, checked for lightness and
+ * contrast on white; everything else is recessive grey.
  */
 export const CHART = {
-  accent: '#b8862a',
-  muted: '#4a4743',
-  grid: 'rgb(255 255 255 / 0.07)',
+  accent: '#007a5e',
+  muted: '#869890',
+  grid: '#e8edea',
 } as const;
 
 function niceMax(value: number): number {
@@ -137,28 +137,31 @@ export function StackedColumns({
           )}
         </div>
       </div>
-      <table className="sr-only">
-        <caption>{caption}</caption>
-        <thead>
-          <tr>
-            {tableHeaders.map((h) => (
-              <th key={h} scope="col">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((d) => (
-            <tr key={d.key}>
-              <th scope="row">{d.title}</th>
-              {d.details.map((x) => (
-                <td key={x.label}>{x.value}</td>
+      {/* A table ignores the 1 px size of sr-only, so the box around it has it. */}
+      <div className="sr-only">
+        <table>
+          <caption>{caption}</caption>
+          <thead>
+            <tr>
+              {tableHeaders.map((h) => (
+                <th key={h} scope="col">
+                  {h}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.map((d) => (
+              <tr key={d.key}>
+                <th scope="row">{d.title}</th>
+                {d.details.map((x) => (
+                  <td key={x.label}>{x.value}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }
@@ -198,9 +201,9 @@ export function HorizontalBars({
 }
 
 /** Stat tile: label, value (proportional figures), optional context line. */
-export function StatTile({ label, value, context, tone }: { label: string; value: ReactNode; context?: ReactNode; tone?: 'warn' }) {
+export function StatTile({ label, value, context, tone, className }: { label: string; value: ReactNode; context?: ReactNode; tone?: 'warn'; className?: string }) {
   return (
-    <div className={cn('rounded-xl border bg-surface-1 p-4', tone === 'warn' ? 'border-gold/40' : 'border-line')}>
+    <div className={cn('rounded-xl border bg-surface-1 p-4', tone === 'warn' ? 'border-brand/40' : 'border-line', className)}>
       <dt className="text-[13px] text-ink-3">{label}</dt>
       <dd className="mt-1.5 text-[24px] leading-none font-semibold text-ink">{value}</dd>
       {context && <dd className="mt-1.5 text-[12px] text-ink-3">{context}</dd>}

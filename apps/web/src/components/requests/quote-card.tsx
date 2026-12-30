@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { Pill, type Tone } from '../ui/bits';
 
 const STATUS_TONE: Record<Quote['status'], Tone> = {
-  pending: 'gold',
+  pending: 'warn',
   accepted: 'ok',
   declined: 'danger',
   superseded: 'neutral',
@@ -33,9 +33,9 @@ export function QuoteCard({
   const statusLabel =
     quote.status === 'pending' && perspective !== 'driver' ? t('request.status.quoted') : t(`request.quoteStatus.${quote.status}`);
   return (
-    <section className={cn('rounded-xl border bg-surface-1', quote.status === 'pending' ? 'border-gold/45' : 'border-line', className)}>
+    <section className={cn('rounded-xl border bg-surface-1', quote.status === 'pending' ? 'border-brand/45' : 'border-line', className)}>
       <header className="flex items-center justify-between gap-3 px-4 pt-4">
-        <h3 className="font-wide text-[16px] font-semibold text-ink">{t('request.quote')}</h3>
+        <h3 className="text-[16px] font-semibold text-ink">{t('request.quote')}</h3>
         <div className="flex items-center gap-2">
           <span className="tabular text-xs text-ink-3">{fmt.dateTime(quote.createdAt)}</span>
           <Pill tone={STATUS_TONE[quote.status]}>{statusLabel}</Pill>

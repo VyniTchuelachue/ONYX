@@ -1,45 +1,132 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { Inbox } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Inbox, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { AVAILABILITY_STATUSES, nextTechnicianStep, type Availability, type TechnicianPrivate } from '@onyx/core';
 import { useI18n } from '@/lib/i18n';
 import { useFormat } from '@/lib/format';
-import { useAction, useInbox, useJobs, useProStats } from '@/lib/queries';
+import { useSession } from '@/lib/session';
+import { ProWelcome } from '@/components/pro/welcome';
+import { useAction, useInbox, useJobs, useMyServices, useProStats, useWorkFeed } from '@/lib/queries';
 import { PageContainer, PageHeader } from '@/components/page';
 import { RequireListing } from '@/components/pro/require-listing';
 import { InboxCard } from '@/components/pro/inbox-card';
 import { AlertsCard } from '@/components/alerts/alerts-card';
 import { RequestRow } from '@/components/requests/request-row';
 import { EmptyState, SectionTitle, Skeleton } from '@/components/ui/bits';
+import { Segmented } from '@/components/ui/choice';
+import { ButtonLink } from '@/components/ui/button';
+import { WorkCard } from '@/components/pro/work-card';
 import { cn } from '@/lib/utils';
 
 export default function ProDashboardPage() {
+  const { status } = useSession();
+  if (status === 'signed-out') return <ProWelcome />;
   return <RequireListing>{(listing) => <Dashboard listing={listing} />}</RequireListing>;
 }
 
 const AVAILABILITY_STYLE: Record<Availability, string> = {
-  available: 'border-ok/60 bg-ok/12 text-ok',
-  busy: 'border-gold/60 bg-gold/12 text-gold-bright',
+  available: 'border-brand bg-brand-tint text-brand',
+  busy: 'border-warn bg-warn-tint text-warn',
   offline: 'border-line-strong bg-surface-3 text-ink',
 };
-const DOT: Record<Availability, string> = { available: 'bg-ok', busy: 'bg-gold', offline: 'bg-ink-3' };
+const DOT: Record<Availability, string> = { available: 'bg-ok', busy: 'bg-warn', offline: 'bg-ink-3' };
 
 function Dashboard({ listing }: { listing: TechnicianPrivate }) {
   const { t } = useI18n();
   const verified = listing.verificationStatus === 'verified';
 
   return (
-    <PageContainer className="pb-10">
-      <PageHeader title={t('pro.hello', { name: listing.ownerName.split(' ')[0] ?? '' })} subtitle={listing.businessName} />
+    <PageContainer wide className="pb-10">
+      <PageHeader title={t('work.title')} subtitle={listing.businessName} className="pb-5" />
       {!verified && <VerificationBanner listing={listing} />}
-      <AvailabilityControl listing={listing} />
-      {verified && <AlertsCard audience="technician" className="mb-8" />}
-      {verified && <InboxSection listing={listing} />}
-      <ActiveJobs />
-      <Stats />
+      <div className="gap-12 lg:grid lg:grid-cols-[minmax(0,1fr)_340px]">
+        <aside className="lg:order-2">
+          <div className="lg:sticky lg:top-24">
+            <AvailabilityControl listing={listing} />
+            {verified && <AlertsCard audience="technician" className="mb-6" />}
+            <div className="hidden lg:block">
+              <Stats />
+              <PackagesHint />
+            </div>
+          </div>
+        </aside>
+        <div className="min-w-0">
+          {verified && <InboxSection listing={listing} />}
+          <ActiveJobs />
+          <Feed listing={listing} />
+          <div className="mt-10 lg:hidden">
+            <PackagesHint />
+            <Stats />
+          </div>
+        </div>
+      </div>
     </PageContainer>
+  );
+}
+
+/** Jobs posted by clients, best matches first. */
+function Feed({ listing }: { listing: TechnicianPrivate }) {
+  const { t } = useI18n();
+  const { data } = useWorkFeed();
+  const [scope, setScope] = useState<'mine' | 'all'>('mine');
+  const list = data?.filter((j) => scope === 'all' || listing.specialties.includes(j.specialty));
+  return (
+    <section aria-labelledby="feed-title">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+        <h2 id="feed-title" className="font-display text-[26px] leading-tight text-ink">
+          {t('work.feedTitle')}
+        </h2>
+        <Segmented
+          size="sm"
+          label={t('work.feedTitle')}
+          value={scope}
+          onChange={setScope}
+          options={[
+            { value: 'mine', label: t('work.matching') },
+            { value: 'all', label: t('work.all') },
+          ]}
+        />
+      </div>
+      {!list ? (
+        <div className="space-y-8 pt-6">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="space-y-3">
+              <Skeleton className="h-5 w-2/3" />
+              <Skeleton className="h-4 w-1/3" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          ))}
+        </div>
+      ) : list.length === 0 ? (
+        <EmptyState icon={<Search className="size-6" aria-hidden="true" />} title={t('work.feedEmpty')} body={t('work.feedEmptyBody')} />
+      ) : (
+        <ul className="divide-y divide-line">
+          {list.map((j) => (
+            <li key={j.id}>
+              <WorkCard job={j} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Shown until the professional has a first package. */
+function PackagesHint() {
+  const { t } = useI18n();
+  const mine = useMyServices();
+  if (!mine.data || mine.data.length > 0) return null;
+  return (
+    <section className="mb-8 rounded-xl bg-brand-tint p-5 lg:mt-6">
+      <p className="text-[17px] font-semibold text-ink">{t('work.completeProfile')}</p>
+      <p className="mt-1 text-[15px] leading-relaxed text-ink-2">{t('work.completeProfileBody')}</p>
+      <ButtonLink href="/pro/services" size="sm" className="mt-4">
+        {t('services.create')}
+      </ButtonLink>
+    </section>
   );
 }
 
@@ -48,8 +135,8 @@ function VerificationBanner({ listing }: { listing: TechnicianPrivate }) {
   const s = listing.verificationStatus;
   const danger = s === 'rejected' || s === 'suspended';
   return (
-    <section className={cn('mb-6 rounded-xl border p-4', danger ? 'border-danger/40 bg-danger/8' : 'border-gold/40 bg-gold/8')}>
-      <p className={cn('font-wide text-[15px] font-semibold', danger ? 'text-danger-soft' : 'text-gold-bright')}>{t(`pro.verification.${s}`)}</p>
+    <section className={cn('mb-6 rounded-xl border p-4', danger ? 'border-danger/30 bg-danger/6' : 'border-warn/30 bg-warn-tint')}>
+      <p className={cn('text-[15px] font-semibold', danger ? 'text-danger-soft' : 'text-warn')}>{t(`pro.verification.${s}`)}</p>
       <p className="mt-1 text-[14px] leading-relaxed text-ink-2">{t(`pro.verificationBody.${s}`, { note: listing.verificationNote ?? '—' })}</p>
     </section>
   );
@@ -79,8 +166,8 @@ function AvailabilityControl({ listing }: { listing: TechnicianPrivate }) {
                 set.mutate(a, { onSuccess: () => toast.success(t('pro.availabilityChanged', { status: t(`availability.${a}`) })) })
               }
               className={cn(
-                'flex h-14 items-center justify-center gap-2 rounded-lg border text-[15px] font-semibold transition-colors disabled:opacity-50',
-                active ? AVAILABILITY_STYLE[a] : 'border-line bg-surface-1 text-ink-3 hover:text-ink-2',
+                'flex h-14 items-center justify-center gap-2 rounded-lg border text-[14px] font-semibold transition-colors disabled:opacity-50',
+                active ? AVAILABILITY_STYLE[a] : 'border-line-strong bg-white text-ink-2 hover:text-ink',
               )}
             >
               <span className={cn('size-2.5 rounded-full', active ? DOT[a] : 'bg-ink-3/50')} aria-hidden="true" />
@@ -118,21 +205,18 @@ function InboxSection({ listing }: { listing: TechnicianPrivate }) {
   }, [inbox.data, t]);
 
   return (
-    <section className="mb-8" aria-labelledby="inbox-title">
+    <section className="mb-10" aria-labelledby="inbox-title">
       <SectionTitle id="inbox-title">
-        {t('pro.inbox')}
+        {t('work.urgentTitle')}
         {inbox.data && inbox.data.length > 0 && <span className="tabular ml-2 text-ink-3">{inbox.data.length}</span>}
       </SectionTitle>
       {inbox.data === undefined ? (
         <Skeleton className="h-44 w-full rounded-xl" />
       ) : inbox.data.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-line-strong">
-          <EmptyState
-            className="py-8"
-            icon={<Inbox className="size-6" aria-hidden="true" />}
-            title={listing.availability === 'available' ? t('pro.inboxEmpty') : t('pro.inboxHiddenWhileOffline')}
-          />
-        </div>
+        <p className="flex items-center gap-3 rounded-xl bg-surface-2 px-4 py-4 text-[15px] text-ink-2">
+          <Inbox className="size-5 shrink-0 text-ink-3" aria-hidden="true" />
+          {listing.availability === 'available' ? t('pro.inboxEmpty') : t('pro.inboxHiddenWhileOffline')}
+        </p>
       ) : (
         <div className="space-y-3">
           {inbox.data.map((item) => (
@@ -147,26 +231,21 @@ function InboxSection({ listing }: { listing: TechnicianPrivate }) {
 function ActiveJobs() {
   const { t } = useI18n();
   const jobs = useJobs('active');
+  if (!jobs.data?.length) return null;
   return (
     <section className="mb-8" aria-labelledby="jobs-title">
       <SectionTitle id="jobs-title">{t('pro.activeJobs')}</SectionTitle>
-      {jobs.data === undefined ? (
-        <Skeleton className="h-20 w-full rounded-xl" />
-      ) : jobs.data.length === 0 ? (
-        <p className="text-[15px] text-ink-3">{t('pro.noActiveJobs')}</p>
-      ) : (
-        <div className="divide-y divide-line rounded-xl border border-line px-4">
+      <div className="divide-y divide-line rounded-xl border border-line px-4">
           {jobs.data.map((j) => {
-            const step = nextTechnicianStep(j.status);
+            const step = nextTechnicianStep(j.status, j.agreedPrice);
             return (
               <div key={j.id}>
                 <RequestRow request={j} href={`/pro/jobs/${j.id}`} who="driver" />
-                {step && step !== 'accept' && <p className="-mt-2 pb-3 pl-[58px] text-[13px] font-medium text-gold-bright">{t(`pro.steps.${step}`)}</p>}
+                {step && step !== 'accept' && <p className="-mt-2 pb-3 pl-[58px] text-[13px] font-medium text-brand">{t(`pro.steps.${step}`)}</p>}
               </div>
             );
           })}
-        </div>
-      )}
+      </div>
     </section>
   );
 }
@@ -180,16 +259,16 @@ function Stats() {
     { label: t('pro.stats.jobs'), value: s ? fmt.number(s.jobsThisMonth) : null },
     { label: t('pro.stats.revenue'), value: s ? fmt.money(s.revenueThisMonth) : null },
     { label: t('pro.stats.commission'), value: s ? fmt.money(s.commissionDue) : null },
-    { label: t('pro.stats.rating'), value: s ? (s.ratingCount ? s.ratingAvg.toFixed(1) : '—') : null },
+    { label: t('pro.stats.rating'), value: s ? (s.ratingCount ? fmt.number(s.ratingAvg, 1) : '—') : null },
   ];
   return (
     <section aria-labelledby="stats-title">
       <SectionTitle id="stats-title">{t('pro.statsTitle')}</SectionTitle>
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-5 rounded-xl border border-line p-5">
         {tiles.map((tile) => (
-          <div key={tile.label} className="rounded-xl border border-line bg-surface-1 p-4">
+          <div key={tile.label}>
             <dt className="text-[13px] text-ink-3">{tile.label}</dt>
-            <dd className="font-display tabular mt-1.5 text-[19px] text-ink">{tile.value ?? <Skeleton className="h-6 w-16" />}</dd>
+            <dd className="font-display tabular mt-0.5 text-[20px] text-ink">{tile.value ?? <Skeleton className="h-6 w-16" />}</dd>
           </div>
         ))}
       </dl>

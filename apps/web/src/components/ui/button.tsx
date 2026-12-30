@@ -4,18 +4,21 @@ import { cn } from '@/lib/utils';
 import { Spinner } from './spinner';
 
 const variants = {
-  primary: 'bg-gold text-onyx hover:bg-gold-bright active:bg-gold-deep active:text-ink disabled:bg-gold/40',
-  secondary: 'bg-surface-2 text-ink border border-line hover:bg-surface-3 hover:border-line-strong',
-  outline: 'border border-line-strong text-ink hover:bg-surface-2',
+  primary: 'bg-brand text-white hover:bg-brand-dark',
+  /** Second choice next to a primary button. */
+  secondary: 'border border-brand bg-white text-brand hover:bg-brand-tint',
+  outline: 'border border-line-strong bg-white text-ink hover:border-ink-3 hover:bg-surface-2',
+  /** For dark and photo backgrounds. */
+  white: 'bg-white text-ink hover:bg-surface-2',
   ghost: 'text-ink-2 hover:text-ink hover:bg-surface-2',
-  danger: 'bg-danger/12 text-danger-soft border border-danger/30 hover:bg-danger/20',
-  ok: 'bg-ok/12 text-ok border border-ok/30 hover:bg-ok/20',
+  danger: 'border border-danger/40 bg-white text-danger-soft hover:bg-danger/8',
+  ok: 'bg-brand-tint text-brand hover:bg-brand/20',
 } as const;
 
 const sizes = {
-  sm: 'h-9 gap-1.5 rounded-sm px-3 text-sm',
-  md: 'h-11 gap-2 rounded-md px-4 text-[15px]',
-  lg: 'h-14 gap-2.5 rounded-lg px-5 text-base',
+  sm: 'h-9 gap-1.5 rounded-full px-4 text-sm',
+  md: 'h-11 gap-2 rounded-full px-5 text-[15px]',
+  lg: 'h-13 gap-2.5 rounded-full px-7 text-[17px]',
   icon: 'size-11 rounded-full',
   'icon-sm': 'size-9 rounded-full',
 } as const;

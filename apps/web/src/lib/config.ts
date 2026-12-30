@@ -12,6 +12,8 @@ export const config = {
   mode: (!forceDemo && supabaseUrl && supabaseKey ? 'supabase' : 'demo') as 'supabase' | 'demo',
   /** Public address for link previews. Unset on Vercel, Next.js uses the deployment's own address. */
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL || null,
+  /** Address of ONYX Pro, the technicians' app. Unset, their pages stay under /pro on the main address. */
+  proUrl: process.env.NEXT_PUBLIC_PRO_URL || null,
   /**
    * Where links in emails and the Google sign-in return to. On Vercel this is the production
    * domain: deployment-specific addresses ask visitors to log in to Vercel.
@@ -29,10 +31,10 @@ export const config = {
     tileUrl: process.env.NEXT_PUBLIC_MAP_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     attribution:
       process.env.NEXT_PUBLIC_MAP_ATTRIBUTION || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    /** Light tiles are inverted to sit on the black interface; set to "false" for dark tile sets. */
-    darken: process.env.NEXT_PUBLIC_MAP_DARKEN !== 'false',
   },
 } as const;
 
 export const isDemo = config.mode === 'demo';
+/** The demo offers the ONYX team's account only to people working on ONYX, never on a deployed site. */
+export const demoTeam = isDemo && (process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_DEMO_TEAM === 'true');
 export const LOCALE_COOKIE = 'onyx-locale';

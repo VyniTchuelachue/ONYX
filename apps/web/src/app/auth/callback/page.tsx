@@ -1,12 +1,12 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import { CircleAlert } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { useBackend } from '@/lib/backend';
-import { homeFor, safeNext } from '@/lib/redirects';
+import { safeNext, useEnter } from '@/lib/redirects';
 import { ButtonLink } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 
@@ -51,7 +51,7 @@ const noSubscription = () => () => {};
 
 function Callback() {
   const { t } = useI18n();
-  const router = useRouter();
+  const enter = useEnter();
   const params = useSearchParams();
   const backend = useBackend();
   const next = safeNext(params.get('next'));
@@ -62,8 +62,8 @@ function Callback() {
   const [profileMissing, setProfileMissing] = useState(false);
 
   useEffect(() => {
-    if (role) router.replace(next ?? homeFor(role));
-  }, [role, next, router]);
+    if (role) void enter(role, next);
+  }, [role, next, enter]);
 
   useEffect(() => {
     if (status !== 'signed-out' || !backend) return;
@@ -102,7 +102,7 @@ function Callback() {
 
   return (
     <div role="status" className="flex flex-col items-center pt-20 text-center">
-      <Spinner className="size-7 text-gold" />
+      <Spinner className="size-7 text-brand" />
       <p className="mt-4 text-[16px] text-ink-2">{t('auth.signingYouIn')}</p>
     </div>
   );

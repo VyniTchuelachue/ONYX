@@ -9,8 +9,8 @@ import { cn } from '@/lib/utils';
 import { Spinner } from '../ui/spinner';
 
 /**
- * Where a driver describes the problem, by typing or speaking. The gem-coloured ring is
- * the one flourish in the interface; it turns while the assistant listens or thinks.
+ * Where a driver describes the problem, by typing or speaking. The border turns
+ * green while the assistant listens or thinks.
  */
 export function AskBox({
   onSubmit,
@@ -60,9 +60,9 @@ export function AskBox({
         submit();
       }}
       className={cn(
-        'gem-ring flex flex-col bg-surface-1 transition-shadow',
-        variant === 'hero' ? 'rounded-xl p-2 shadow-[0_30px_80px_-40px_rgb(154_13_253/0.45)]' : 'rounded-lg p-1.5',
-        active && '[&::before]:animate-gem-spin',
+        'flex flex-col border bg-white transition-colors focus-within:border-brand',
+        variant === 'hero' ? 'rounded-xl p-2' : 'rounded-xl p-1.5 shadow-[0_8px_30px_-12px_rgb(22_32_28/0.25)]',
+        active ? 'border-brand' : 'border-line-strong',
         className,
       )}
     >
@@ -99,7 +99,7 @@ export function AskBox({
             aria-label={dictation.listening ? t('assistant.stopDictation') : t('assistant.dictate')}
             className={cn(
               'flex h-10 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors',
-              dictation.listening ? 'bg-violet/20 text-violet-soft' : 'text-ink-2 hover:bg-surface-2 hover:text-ink',
+              dictation.listening ? 'bg-brand-tint text-brand' : 'text-ink-2 hover:bg-surface-2 hover:text-ink',
             )}
           >
             {dictation.listening ? <Square className="size-4 fill-current" aria-hidden="true" /> : <Mic className="size-5" aria-hidden="true" />}
@@ -114,7 +114,7 @@ export function AskBox({
           type="submit"
           disabled={!text.trim() || busy}
           aria-label={t('common.send')}
-          className="grid size-10 place-items-center rounded-full bg-gold text-onyx transition-[background-color,opacity,transform] hover:bg-gold-bright active:scale-95 disabled:bg-surface-3 disabled:text-ink-3"
+          className="grid size-10 place-items-center rounded-full bg-brand text-white transition-[background-color,opacity,transform] hover:bg-brand-dark active:scale-95 disabled:bg-surface-3 disabled:text-ink-3"
         >
           {busy ? <Spinner className="size-4" /> : <ArrowUp className="size-5" strokeWidth={2.4} aria-hidden="true" />}
         </button>

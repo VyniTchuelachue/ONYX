@@ -3,15 +3,22 @@ import type {
   CorridorId,
   DocumentKind,
   IssueCategory,
+  JobStatus,
+  JobTiming,
   Locale,
   PaymentMethod,
   PaymentStatus,
+  ProposalStart,
+  ProposalStatus,
   QuoteItemKind,
   QuoteStatus,
+  RequestSource,
   RequestStatus,
   ReviewTag,
+  ServiceTierId,
   Specialty,
   UrgencyLevel,
+  TeamLevel,
   UserRole,
   VehicleType,
   VerificationStatus,
@@ -37,6 +44,8 @@ export interface Vehicle {
 export interface Profile {
   id: string;
   role: UserRole;
+  /** Set for the ONYX team only (role `admin`). */
+  teamLevel: TeamLevel | null;
   fullName: string;
   email: string | null;
   phone: string | null;
@@ -110,6 +119,13 @@ export interface ServiceRequest {
   requestedTechnicianId: string | null;
   technicianId: string | null;
   status: RequestStatus;
+  source: RequestSource;
+  /** Title of the job post or service it was hired from. Null for urgent requests. */
+  title: string | null;
+  /** Price agreed when hiring, in XAF. Null when the price is quoted on site. */
+  agreedPrice: number | null;
+  jobPostId: string | null;
+  serviceId: string | null;
   category: IssueCategory;
   description: string;
   urgency: UrgencyLevel;
@@ -134,6 +150,7 @@ export interface ServiceRequest {
 
 export const REQUEST_EVENT_TYPES = [
   'created',
+  'hired',
   'accepted',
   'declined',
   'released',
@@ -241,6 +258,9 @@ export interface InboxItem {
   approxLocation: GeoPoint;
   distanceKm: number;
   isDirect: boolean;
+  /** Set when a fixed-price service was ordered. */
+  title: string | null;
+  agreedPrice: number | null;
   createdAt: Timestamp;
 }
 
@@ -285,11 +305,12 @@ export interface AdminMetrics {
     /** Counts for 1..5 stars. */
     distribution: [number, number, number, number, number];
   };
+  /** Null for managers, who don't see money. */
   revenue: {
     gmv30d: number;
     commission30d: number;
     commissionUnsettled: number;
-  };
+  } | null;
   technicians: {
     verified: number;
     pending: number;
@@ -310,5 +331,120 @@ export interface TechnicianPerformance {
   avgResponseMinutes: number | null;
   ratingAvg: number;
   ratingCount: number;
-  revenue30d: number;
+  /** Null for managers, who don't see money. */
+  revenue30d: number | null;
+}
+
+export interface TeamMember {
+  userId: string;
+  fullName: string;
+  email: string | null;
+  level: TeamLevel;
+  /** Who gave them access; null for the first owner. */
+  addedBy: string | null;
+  addedAt: Timestamp | null;
+}
+
+// ── marketplace ──────────────────────────────────────────────────────────────
+
+/** A job a client describes so professionals can send proposals. */
+export interface JobPost {
+  id: string;
+  clientId: string | null;
+  /** First name and initial: what professionals see before being hired. */
+  clientName: string;
+  title: string;
+  description: string;
+  specialty: Specialty;
+  vehicle: Vehicle;
+  /** Budget in XAF, or null when the client prefers to compare prices. */
+  budget: number | null;
+  timing: JobTiming;
+  placeLabel: string | null;
+  status: JobStatus;
+  /** The request created when a professional was hired. */
+  requestId: string | null;
+  proposalCount: number;
+  createdAt: Timestamp;
+}
+
+export interface Proposal {
+  id: string;
+  jobId: string;
+  technicianId: string;
+  /** Total price for the job, in XAF. */
+  price: number;
+  start: ProposalStart;
+  durationHours: number;
+  message: string;
+  status: ProposalStatus;
+  createdAt: Timestamp;
+}
+
+export interface ReceivedProposal extends Proposal {
+  technician: Technician;
+  distanceKm: number;
+}
+
+export interface JobDetail {
+  job: JobPost;
+  proposals: ReceivedProposal[];
+}
+
+/** An open job as professionals see it: no phone number, and only an approximate position. */
+export interface JobListing extends JobPost {
+  approxLocation: GeoPoint;
+  distanceKm: number;
+  myProposal: Proposal | null;
+}
+
+export interface SentProposal extends Proposal {
+  job: JobPost;
+}
+
+export interface ServiceTier {
+  id: ServiceTierId;
+  title: string;
+  price: number;
+  durationHours: number;
+  includes: string[];
+}
+
+/** Work a professional sells at a fixed price, in one to three packages. */
+export interface ServiceOffer {
+  id: string;
+  technicianId: string;
+  title: string;
+  description: string;
+  specialty: Specialty;
+  tiers: ServiceTier[];
+  active: boolean;
+  ordersCount: number;
+  createdAt: Timestamp;
+}
+
+export interface ServiceListing extends ServiceOffer {
+  technician: Technician;
+  distanceKm: number;
+}
+
+export interface Conversation {
+  id: string;
+  clientName: string;
+  technicianId: string;
+  technicianName: string;
+  technicianPhotoUrl: string | null;
+  /** Which side the signed-in person is on. */
+  side: 'client' | 'technician';
+  lastMessage: string | null;
+  lastMessageAt: Timestamp;
+  unread: number;
+}
+
+export interface Message {
+  id: string;
+  conversationId: string;
+  from: 'client' | 'technician';
+  body: string;
+  createdAt: Timestamp;
 }

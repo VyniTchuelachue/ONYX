@@ -8,6 +8,7 @@ import { useI18n } from '@/lib/i18n';
 import { useBackend } from '@/lib/backend';
 import { errorMessage, fieldMessages } from '@/lib/errors';
 import { safeNext } from '@/lib/redirects';
+import { useServedApp } from '@/lib/apps';
 import { Field, Input, PasswordInput } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -28,7 +29,8 @@ function SignUp() {
   const params = useSearchParams();
   const backend = useBackend();
   const next = safeNext(params.get('next'));
-  const [intent, setIntent] = useState<'driver' | 'technician'>(params.get('intent') === 'technician' ? 'technician' : 'driver');
+  const served = useServedApp();
+  const [intent, setIntent] = useState<'driver' | 'technician'>(served === 'pro' || params.get('intent') === 'technician' ? 'technician' : 'driver');
   const [form, setForm] = useState({ fullName: '', phone: '', email: '', password: '', confirmPassword: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -82,6 +84,8 @@ function SignUp() {
     <>
       <h1 className="font-display text-[30px] leading-tight text-ink">{t('auth.signUpTitle')}</h1>
 
+      {/* ONYX Pro is only for technicians: nothing to choose. */}
+      {served === 'driver' && (
       <fieldset className="mt-6">
         <legend className="mb-2.5 text-sm font-medium text-ink-2">{t('auth.iAm')}</legend>
         <div className="grid grid-cols-2 gap-2" role="radiogroup">
@@ -98,10 +102,10 @@ function SignUp() {
                 className={cn(
                   // Top-aligned so both cards read on the same lines whatever the text length.
                   'flex flex-col items-start justify-start rounded-xl border p-4 text-left transition-colors',
-                  active ? 'border-gold bg-gold/8' : 'border-line bg-surface-1 hover:border-line-strong',
+                  active ? 'border-brand bg-brand/8' : 'border-line bg-surface-1 hover:border-line-strong',
                 )}
               >
-                <Icon className={cn('size-5', active ? 'text-gold-bright' : 'text-ink-3')} aria-hidden="true" />
+                <Icon className={cn('size-5', active ? 'text-brand' : 'text-ink-3')} aria-hidden="true" />
                 <span className="mt-2 block text-[16px] font-semibold text-ink">{t(`auth.intent.${i}`)}</span>
                 <span className="mt-0.5 block text-[13px] leading-snug text-ink-3">{t(`auth.intentHelp.${i}`)}</span>
               </button>
@@ -109,6 +113,7 @@ function SignUp() {
           })}
         </div>
       </fieldset>
+      )}
 
       <GoogleButton className="mt-6" redirectPath={intent === 'technician' ? '/pro/onboarding' : (next ?? undefined)} />
       <OrWithEmail />
@@ -153,7 +158,7 @@ function SignUp() {
       </p>
       <p className="mt-5 text-center text-[15px] text-ink-3">
         {t('auth.haveAccount')}{' '}
-        <Link href={`/auth/sign-in${next ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-medium text-gold-bright hover:underline">
+        <Link href={`/auth/sign-in${next ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-medium text-brand hover:underline">
           {t('auth.signIn')}
         </Link>
       </p>

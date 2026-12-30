@@ -1,0 +1,69 @@
+'use client';
+
+import Link from 'next/link';
+import type { MessageKey } from '@onyx/core';
+import { useI18n } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+import { Logo } from '../brand';
+import { InstallButton } from '../install/install-ui';
+
+const COLUMNS: { title: MessageKey; links: { href: string; key: MessageKey }[] }[] = [
+  {
+    title: 'footer.clients',
+    links: [
+      { href: '/technicians', key: 'nav.find' },
+      { href: '/services', key: 'nav.services' },
+      { href: '/jobs/new', key: 'jobs.postCta' },
+      { href: '/request/new', key: 'landing.sosCta' },
+    ],
+  },
+  {
+    title: 'footer.pros',
+    links: [
+      { href: '/pro/onboarding', key: 'footer.become' },
+      { href: '/pro', key: 'nav.findWork' },
+      { href: '/pro/services', key: 'services.mine' },
+    ],
+  },
+  {
+    title: 'footer.help',
+    links: [
+      { href: '/how-it-works', key: 'footer.how' },
+      { href: '/how-it-works#faq', key: 'footer.faq' },
+      { href: '/assistant', key: 'nav.assistant' },
+      { href: '/offline', key: 'offline.title' },
+      { href: '/privacy', key: 'account.privacy' },
+    ],
+  },
+];
+
+export function Footer({ className }: { className?: string }) {
+  const { t } = useI18n();
+  return (
+    <footer className={cn('bg-night text-white', className)}>
+      <div className="mx-auto grid max-w-[1240px] gap-10 px-5 py-14 sm:px-6 lg:grid-cols-[minmax(0,1.3fr)_2fr]">
+        <div>
+          <Logo height={26} inverted />
+          <p className="mt-8 max-w-[30ch] text-[15px] leading-relaxed text-white/75">{t('footer.tagline')}</p>
+          <InstallButton variant="white" className="mt-6" />
+        </div>
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+          {COLUMNS.map((c) => (
+            <nav key={c.title} aria-label={t(c.title)}>
+              <p className="text-[15px] font-semibold">{t(c.title)}</p>
+              <ul className="mt-3">
+                {c.links.map((l) => (
+                  <li key={l.href}>
+                    <Link href={l.href} className="inline-block py-1.5 text-[15px] text-white/75 hover:text-white hover:underline">
+                      {t(l.key)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
+      </div>
+    </footer>
+  );
+}

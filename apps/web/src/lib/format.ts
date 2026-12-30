@@ -31,7 +31,7 @@ export function useFormat() {
       percent: (ratio: number) =>
         new Intl.NumberFormat(locale === 'fr' ? 'fr-FR' : 'en-US', { style: 'percent', maximumFractionDigits: 0 }).format(ratio),
       number: (n: number, digits = 0) =>
-        new Intl.NumberFormat(locale === 'fr' ? 'fr-FR' : 'en-US', { maximumFractionDigits: digits }).format(n),
+        new Intl.NumberFormat(locale === 'fr' ? 'fr-FR' : 'en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n),
     }),
     [locale],
   );

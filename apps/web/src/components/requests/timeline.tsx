@@ -15,7 +15,7 @@ export function Timeline({ events }: { events: RequestEvent[] }) {
         const data = e.data ?? {};
         const text = t(`request.events.${e.type}`, {
           name: typeof data.technicianName === 'string' ? data.technicianName : '',
-          amount: typeof data.total === 'number' ? fmt.money(data.total) : '',
+          amount: fmt.money(Number(data.total ?? data.amount ?? 0)),
         });
         const reason = typeof data.reason === 'string' && data.reason ? data.reason : null;
         return (
