@@ -48,11 +48,13 @@ copy `apps/web/.env.example` to `apps/web/.env.local` and fill it in.
      other `*.vercel.app` addresses (with your team name or a commit in them) ask visitors to
      log in to Vercel. The app sends links to `NEXT_PUBLIC_SITE_URL`, or on Vercel to the
      production domain automatically.
-   - Authentication → SMTP: connect your own sender (Resend, Brevo…). Supabase's built-in
+   - Authentication → SMTP: connect your own sender. Live, it is Resend (Resend → Settings →
+     Integrations → Supabase), sending as `support@onyxrepair.online`. Supabase's built-in
      sender is for testing only: a few emails per hour, and only to your team's addresses.
    - Sign-up confirmation by 6-digit code: keep "Confirm email" on (Authentication → Sign
      In / Providers → Email), then in Authentication → Emails → Confirm signup paste the
-     subject and body from `supabase/templates/confirm-signup.html`. After signing up, the
+     subject and body from `supabase/templates/confirm-signup.html`. Do the same for
+     Reset password with `reset-password.html`, and set the email OTP length to 6. After signing up, the
      app asks for the code and signs the person in. Turning "Confirm email" off instead
      signs people in straight away, without checking the address.
 5. Continue with Google:
