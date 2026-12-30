@@ -191,7 +191,7 @@ function InstallRow() {
         <span className="block text-[16px] font-semibold text-ink">{t(`${texts}.title`)}</span>
         <span className="block text-[14px] text-ink-2">{t(`${texts}.bannerBody`)}</span>
       </p>
-      <InstallButton size="sm" label={t('install.install')} />
+      <InstallButton size="sm" />
     </div>
   );
 }

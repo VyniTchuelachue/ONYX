@@ -37,7 +37,7 @@ export function GetApp({ app }: { app: AppKind }) {
           {installed ? (
             <p className="mt-7 inline-block rounded-full bg-brand-tint px-5 py-3 text-[16px] font-medium text-brand">{t('install.installed')}</p>
           ) : canInstall ? (
-            <InstallButton app={app} size="lg" className="mt-7" label={t('install.installNow')} />
+            <InstallButton app={app} size="lg" className="mt-7" />
           ) : device === 'computer' ? (
             <p className="mt-7 text-[16px] text-ink-2">
               {t('install.computerBody')} <strong className="font-semibold text-ink">{host}</strong>

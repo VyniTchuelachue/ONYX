@@ -54,9 +54,9 @@ export function InstallBar() {
         <AppIcon size={34} pro={app === 'pro'} />
         <p className="min-w-0 flex-1 leading-tight sm:flex sm:items-baseline sm:gap-2">
           <span className="block truncate text-[14px] font-semibold text-ink">{t(`${texts}.bannerTitle`)}</span>
-          <span className="block truncate text-[13px] text-ink-2">{t(`${texts}.bannerBody`)}</span>
+          <span className="block truncate text-[13px] text-ink-2 max-sm:hidden">{t(`${texts}.bannerBody`)}</span>
         </p>
-        <InstallButton size="sm" label={t('install.install')} className="[&>svg]:hidden" />
+        <InstallButton size="sm" className="[&>svg]:hidden" />
         <button type="button" onClick={closeBar} aria-label={t('common.close')} className="grid size-9 shrink-0 place-items-center rounded-full text-ink-3 hover:bg-surface-3 hover:text-ink">
           <X className="size-4" aria-hidden="true" />
         </button>

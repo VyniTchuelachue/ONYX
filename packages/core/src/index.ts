@@ -21,6 +21,7 @@ export * from './domain/market';
 export * from './domain/money';
 export * from './domain/phone';
 export * from './domain/places';
+export * from './domain/prices';
 export * from './domain/status';
 export * from './domain/team';
 export * from './domain/time';

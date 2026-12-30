@@ -9,6 +9,8 @@ import { cn } from '@/lib/utils';
 import { InstallPromo } from '../install/install-ui';
 import { Block, CategoryTiles, NearbyPros, PopularServices } from '../market/suggestions';
 import { Photo } from '../market/cards';
+import { HeroFilm } from './hero-film';
+import { PriceGuide } from './price-guide';
 import { SearchBox } from '../market/search-box';
 import { ButtonLink } from '../ui/button';
 import { Faq, HowItWorks } from './how-it-works';
@@ -28,6 +30,8 @@ export function Landing() {
       </Block>
 
       <HowItWorks />
+
+      <PriceGuide />
 
       <Block title={t('landing.servicesTitle')} body={t('landing.servicesBody')} href="/services" linkLabel={t('landing.servicesAll')}>
         <PopularServices />
@@ -84,17 +88,15 @@ function Hero() {
   const router = useRouter();
   const [side, setSide] = useState<'client' | 'pro'>('client');
   return (
-    <section className="relative isolate overflow-hidden rounded-2xl bg-night text-white max-sm:-mx-4 max-sm:rounded-none sm:mt-6">
-      <div className="absolute inset-x-0 top-0 -z-10 h-[340px] md:h-full">
-        <Photo src="/photos/hero.webp" eager className="object-[82%_30%] md:object-[70%_30%]" />
-        <div className="absolute inset-0 bg-linear-to-t from-night via-night/35 to-transparent md:bg-linear-to-r md:from-night/90 md:via-night/55 md:to-transparent" />
-      </div>
-      <div className="flex min-h-[560px] max-w-[660px] flex-col justify-end px-5 pt-60 pb-8 sm:px-12 sm:pb-14 md:justify-center md:pt-14">
-        <h1 className="font-display text-[42px] leading-[1] sm:text-[60px] lg:text-[68px]">{side === 'client' ? t('landing.title') : t('landing.workTitle')}</h1>
+    <section className="relative isolate overflow-hidden rounded-2xl bg-night text-white max-sm:-mx-4 max-sm:rounded-none sm:mt-6 md:bg-transparent">
+      <HeroFilm className="absolute inset-x-0 top-0 -z-20 h-[340px] md:h-full" />
+      <div className="absolute inset-x-0 top-0 -z-10 h-[340px] bg-linear-to-t from-night via-night/25 to-transparent md:h-full md:bg-linear-to-r md:from-night/90 md:via-night/50 md:to-transparent" />
+      <div className="flex min-h-[560px] max-w-[660px] lg:min-h-[600px] flex-col justify-end px-5 pt-60 pb-8 sm:px-12 sm:pb-14 md:justify-center md:pt-14">
+        <h1 className="font-display text-[42px] leading-[1] sm:text-[58px] lg:text-[62px]">{side === 'client' ? t('landing.title') : t('landing.workTitle')}</h1>
         <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-white/90 sm:text-[19px]">{side === 'client' ? t('landing.sub') : t('landing.workSub')}</p>
 
         <div className="mt-7 rounded-[28px] bg-night/60 p-3 backdrop-blur-md sm:p-4">
-          <div role="radiogroup" aria-label={t('landing.searchLabel')} className="grid grid-cols-2 gap-1 rounded-full bg-white/12 p-1">
+          <div role="radiogroup" aria-label={t('landing.searchLabel')} className="grid grid-cols-[1.3fr_1fr] gap-1 rounded-full bg-white/12 p-1 sm:grid-cols-2">
             {(['client', 'pro'] as const).map((s) => (
               <button
                 key={s}
@@ -102,7 +104,7 @@ function Hero() {
                 role="radio"
                 aria-checked={side === s}
                 onClick={() => setSide(s)}
-                className={cn('h-11 rounded-full text-[15px] font-medium transition-colors', side === s ? 'bg-white text-ink' : 'text-white hover:bg-white/10')}
+                className={cn('h-11 rounded-full text-[14px] font-medium whitespace-nowrap transition-colors sm:text-[15px]', side === s ? 'bg-white text-ink' : 'text-white hover:bg-white/10')}
               >
                 {s === 'client' ? t('landing.hire') : t('landing.work')}
               </button>
