@@ -1,22 +1,35 @@
-'use client';
+import { createTranslator } from '@onyx/core';
+import { Home } from '@/components/home';
+import { StructuredData } from '@/components/structured-data';
+import { config } from '@/lib/config';
+import { getRequestLocale } from '@/lib/locale-server';
+import { driverUrl, pageMeta } from '@/server/seo';
 
-import { useEffect } from 'react';
-import { Dashboard } from '@/components/dashboard';
-import { Landing } from '@/components/landing/landing';
-import { PageSkeleton } from '@/components/page';
-import { createPersistentStore } from '@/lib/external-store';
-import { useSession } from '@/lib/session';
+export const generateMetadata = () => pageMeta('home');
 
-/** Remembers that this device was signed in, so returning clients don't see the landing page flash. */
-const wasSignedIn = createPersistentStore<boolean>('onyx.signed-in', false);
-
-export default function HomePage() {
-  const { status } = useSession();
-  const hint = wasSignedIn.useValue();
-  useEffect(() => {
-    if (status !== 'loading') wasSignedIn.set(status === 'signed-in');
-  }, [status]);
-  if (status === 'signed-in') return <Dashboard />;
-  if (status === 'loading' && hint) return <PageSkeleton />;
-  return <Landing />;
+export default async function HomePage() {
+  const { t } = createTranslator(await getRequestLocale());
+  const id = driverUrl('/#onyx');
+  return (
+    <>
+      <StructuredData
+        data={{
+          '@graph': [
+            {
+              '@type': 'Organization',
+              '@id': id,
+              name: 'ONYX',
+              url: driverUrl('/'),
+              logo: driverUrl('/icons/icon-512.png'),
+              description: t('seo.home.description'),
+              areaServed: [{ '@type': 'City', name: 'Douala' }, { '@type': 'Country', name: 'Cameroon' }],
+              ...(config.supportEmail && { contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: config.supportEmail, availableLanguage: ['French', 'English'] } }),
+            },
+            { '@type': 'WebSite', name: 'ONYX', url: driverUrl('/'), inLanguage: ['fr', 'en'], publisher: { '@id': id } },
+          ],
+        }}
+      />
+      <Home />
+    </>
+  );
 }

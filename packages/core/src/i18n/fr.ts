@@ -1382,6 +1382,19 @@ export const fr = {
       limit_reached: 'ONYX doit garder au moins un propriétaire. Nommez-en un autre d’abord.',
     },
   },
+  seo: {
+    home: { title: 'Mécanicien et dépannage auto à Douala | ONYX', description: 'Trouvez un mécanicien vérifié à Douala, comparez les prix et les avis, ou appelez un dépannage d’urgence. Vous payez une fois le travail terminé.' },
+    technicians: { title: 'Trouver un mécanicien à Douala : avis et prix | ONYX', description: 'Mécaniciens, électriciens auto, pneus, climatisation, remorquage : comparez les techniciens vérifiés près de vous à Douala et contactez-les.' },
+    services: { title: 'Vidange, freins, climatisation : forfaits à prix fixe à Douala | ONYX', description: 'Des réparations auto à prix annoncé d’avance à Douala. Choisissez un forfait, prenez rendez-vous et payez une fois le travail terminé.' },
+    how: { title: 'Comment ça marche : faire réparer sa voiture avec ONYX', description: 'Décrivez la panne, recevez des propositions de techniciens vérifiés, choisissez et payez après le travail. Les étapes et les questions fréquentes.' },
+    app: { title: 'Installer l’application ONYX sur votre téléphone', description: 'ONYX s’installe en un geste, sans boutique d’applications, et garde les contacts des techniciens même sans réseau.' },
+    privacy: { title: 'Politique de confidentialité | ONYX', description: 'Les données qu’ONYX utilise, pourquoi, qui les voit et comment les faire supprimer.' },
+    deletion: { title: 'Supprimer votre compte ONYX', description: 'Comment supprimer votre compte ONYX et ce que deviennent vos données.' },
+    pro: { title: 'ONYX Pro : trouvez des clients pour votre garage à Douala', description: 'Mécaniciens et garages : recevez les demandes de réparation près de votre atelier, envoyez vos prix et développez votre activité à Douala.' },
+    proApp: { title: 'Installer ONYX Pro, l’application des techniciens', description: 'L’application des mécaniciens et des garages : travaux près de vous, propositions, messages et alertes d’urgence sur votre téléphone.' },
+    technician: { title: '{name}, technicien auto à {area} | ONYX', description: 'Avis, spécialités et prix de {name}, technicien vérifié par ONYX à {area}. Contactez-le ou demandez une intervention.' },
+    package: { title: '{title} | ONYX', description: '{title} : prix annoncé d’avance, par un technicien vérifié par ONYX. Vous payez une fois le travail terminé.' },
+  },
   install: {
     elsewhere: {
       title: 'Encore une étape : Chrome',

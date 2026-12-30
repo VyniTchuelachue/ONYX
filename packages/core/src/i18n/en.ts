@@ -1377,6 +1377,19 @@ export const en: Dictionary = {
       limit_reached: 'ONYX must keep at least one owner. Name another one first.',
     },
   },
+  seo: {
+    home: { title: 'Car mechanics and roadside help in Douala | ONYX', description: 'Find a verified mechanic in Douala, compare prices and reviews, or call for urgent roadside help. You pay once the work is done.' },
+    technicians: { title: 'Find a mechanic in Douala: reviews and prices | ONYX', description: 'Mechanics, auto electricians, tyres, air conditioning, towing: compare verified technicians near you in Douala and contact them.' },
+    services: { title: 'Oil change, brakes, air conditioning: fixed prices in Douala | ONYX', description: 'Car repairs in Douala with the price announced up front. Choose a package, book a time and pay once the work is done.' },
+    how: { title: 'How it works: getting your car repaired with ONYX', description: 'Describe the problem, get proposals from verified technicians, choose one and pay after the work. The steps and common questions.' },
+    app: { title: 'Install the ONYX app on your phone', description: 'ONYX installs in one tap, without an app store, and keeps technician contacts even without signal.' },
+    privacy: { title: 'Privacy policy | ONYX', description: 'The data ONYX uses, why, who sees it and how to have it deleted.' },
+    deletion: { title: 'Delete your ONYX account', description: 'How to delete your ONYX account and what happens to your data.' },
+    pro: { title: 'ONYX Pro: find customers for your garage in Douala', description: 'Mechanics and garages: get repair requests near your workshop, send your prices and grow your business in Douala.' },
+    proApp: { title: 'Install ONYX Pro, the technicians’ app', description: 'The app for mechanics and garages: jobs near you, proposals, messages and emergency alerts on your phone.' },
+    technician: { title: '{name}, car technician in {area} | ONYX', description: 'Reviews, specialties and prices for {name}, a technician verified by ONYX in {area}. Contact them or request a job.' },
+    package: { title: '{title} | ONYX', description: '{title}: price announced up front, by a technician verified by ONYX. You pay once the work is done.' },
+  },
   install: {
     elsewhere: {
       title: 'One more step: Chrome',

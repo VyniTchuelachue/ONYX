@@ -1,12 +1,7 @@
-import type { Metadata } from 'next';
-import { createTranslator } from '@onyx/core';
-import { getRequestLocale } from '@/lib/locale-server';
+import { pageMeta } from '@/server/seo';
 import { Faq, HowItWorks } from '@/components/landing/how-it-works';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const { t } = createTranslator(await getRequestLocale());
-  return { title: t('landing.howTitle') };
-}
+export const generateMetadata = () => pageMeta('how');
 
 export default function HowItWorksPage() {
   return (
