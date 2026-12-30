@@ -2,6 +2,8 @@ import 'server-only';
 import type { Metadata } from 'next';
 import { createTranslator } from '@onyx/core';
 import { config } from '@/lib/config';
+import { headers } from 'next/headers';
+import { LOCALE_HEADER, withLocale } from '@/lib/locale-path';
 import { getRequestLocale } from '@/lib/locale-server';
 
 /*
@@ -18,16 +20,21 @@ export const proUrl = (path: string) => (config.proUrl ? new URL(path, config.pr
 /** The title, the description and the one address a page is known by. */
 export async function pageMeta(key: PageKey): Promise<Metadata> {
   const { t } = createTranslator(await getRequestLocale());
-  const url = key in PRO_PAGES ? proUrl(PRO_PAGES[key as keyof typeof PRO_PAGES]) : driverUrl(DRIVER_PAGES[key as keyof typeof DRIVER_PAGES]);
-  return described(t(`seo.${key}.title`), t(`seo.${key}.description`), url);
+  return described(t(`seo.${key}.title`), t(`seo.${key}.description`), key in PRO_PAGES ? PRO_PAGES[key as keyof typeof PRO_PAGES] : DRIVER_PAGES[key as keyof typeof DRIVER_PAGES], key in PRO_PAGES ? proUrl : driverUrl);
 }
 
-function described(title: string, description: string, url: string): Metadata {
+/** Both addresses of a page. Without a known language, people get the French one, which follows their browser. */
+export const addresses = (path: string, base: (p: string) => string) => ({ fr: base(path), en: base(withLocale(path, 'en')), 'x-default': base(path) });
+
+async function described(title: string, description: string, path: string, base = driverUrl): Promise<Metadata> {
+  const languages = addresses(path, base);
+  const here = (await headers()).get(LOCALE_HEADER) === 'en' ? 'en' : 'fr';
+  const url = languages[here];
   return {
     title: { absolute: title },
     description,
-    alternates: { canonical: url },
-    openGraph: { title, description, url, type: 'website', siteName: 'ONYX', images: [{ url: '/opengraph-image.jpg', width: 1200, height: 630 }] },
+    alternates: { canonical: url, languages },
+    openGraph: { title, description, url, type: 'website', siteName: 'ONYX', locale: here === 'en' ? 'en_GB' : 'fr_FR', alternateLocale: here === 'en' ? 'fr_FR' : 'en_GB', images: [{ url: '/opengraph-image.jpg', width: 1200, height: 630 }] },
   };
 }
 
@@ -62,12 +69,12 @@ export async function technicianMeta(id: string): Promise<Metadata> {
   const [x] = isId(id) ? await read<Listing>(`technicians?select=id,business_name,area&verification_status=eq.verified&id=eq.${id}`) : [];
   if (!x) return { robots: { index: false } };
   const texts = { name: x.business_name, area: x.area };
-  return described(t('seo.technician.title', texts), t('seo.technician.description', texts), driverUrl(`/technicians/${x.id}`));
+  return described(t('seo.technician.title', texts), t('seo.technician.description', texts), `/technicians/${x.id}`);
 }
 
 export async function packageMeta(id: string): Promise<Metadata> {
   const { t } = createTranslator(await getRequestLocale());
   const [x] = isId(id) ? await read<Package>(`services?select=id,title&active=eq.true&id=eq.${id}`) : [];
   if (!x) return { robots: { index: false } };
-  return described(t('seo.package.title', { title: x.title }), t('seo.package.description', { title: x.title }), driverUrl(`/services/${x.id}`));
+  return described(t('seo.package.title', { title: x.title }), t('seo.package.description', { title: x.title }), `/services/${x.id}`);
 }

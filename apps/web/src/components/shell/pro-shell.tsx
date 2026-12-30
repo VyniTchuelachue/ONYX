@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { usePathname } from '@/lib/pathname';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Briefcase, FileText, MessageSquareText, Search, UserRound } from 'lucide-react';
 import { useAppHref } from '@/lib/apps';

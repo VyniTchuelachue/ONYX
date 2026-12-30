@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { usePathname } from '@/lib/pathname';
 import { useState, type ReactNode } from 'react';
 import { ChevronDown, MessageSquareText, Search, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';

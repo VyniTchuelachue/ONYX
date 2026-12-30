@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { usePathname } from '@/lib/pathname';
 import { useMemo, useState, type ReactNode } from 'react';
 import { ClipboardList, House, MessageSquareText, Search, UserRound } from 'lucide-react';
 import { useOfflinePackSync } from '@/lib/offline-pack';

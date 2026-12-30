@@ -1,6 +1,7 @@
 'use client';
 
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { usePathname } from '@/lib/pathname';
 import { MessageSquareText } from 'lucide-react';
 import type { ConversationTarget } from '@onyx/core/backend';
 import { useI18n } from '@/lib/i18n';

@@ -9,10 +9,10 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
  * What Opera Mini gets while its data saving runs pages on Opera's servers: ONYX cannot
  * work there, so a plain page says why and how to go on. No script, no modern CSS.
  */
-export function lightPage(req: NextRequest): Response {
+export function lightPage(req: NextRequest, forced?: Locale): Response {
   const saved = req.cookies.get(LOCALE_COOKIE)?.value;
   const wanted = (req.headers.get('accept-language') ?? '').split(',').map((p) => p.trim().slice(0, 2).toLowerCase());
-  const locale = isLocale(saved) ? saved : (wanted.find(isLocale) ?? DEFAULT_LOCALE);
+  const locale = forced ?? (isLocale(saved) ? saved : (wanted.find(isLocale) ?? DEFAULT_LOCALE));
   const { t, ta } = createTranslator(locale);
   const local = /^(localhost|127\.|\[::1\]|[a-z]+\.localhost)/.test(req.headers.get('host') ?? '');
   const address = `${local ? 'http' : 'https'}://${req.headers.get('host')}${req.nextUrl.pathname}`;

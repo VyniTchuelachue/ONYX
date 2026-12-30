@@ -1,8 +1,10 @@
 'use client';
 
 import { createContext, useContext, type ReactNode } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname } from './pathname';
 import { config } from './config';
+import { useI18n } from './i18n';
+import { withLocale } from './locale-path';
 import { useSession } from './session';
 
 /*
@@ -34,8 +36,9 @@ export function useAppForVisitor(): AppKind {
 /** Address of a page of the other app: absolute when that app has its own address. */
 export function useAppHref() {
   const served = useServedApp();
+  const { locale } = useI18n();
   return (app: AppKind, path: string) => {
     const base = app === 'pro' ? config.proUrl : config.siteUrl;
-    return served === app || !config.proUrl || !base ? path : `${base}${path}`;
+    return served === app || !config.proUrl || !base ? path : `${base}${withLocale(path, locale)}`; // the other address does not know the language chosen here
   };
 }

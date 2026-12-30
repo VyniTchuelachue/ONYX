@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname } from '@/lib/pathname';
 import type { ReactNode } from 'react';
 import { ChevronLeft, LogIn } from 'lucide-react';
 import type { UserRole } from '@onyx/core';
