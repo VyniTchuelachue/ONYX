@@ -33,7 +33,7 @@ export default function AdminQualityPage() {
       </dl>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-line bg-surface-1 p-5">
+        <section className="rounded-2xl bg-white p-5">
           <SectionTitle>{t('admin.quality.distribution')}</SectionTitle>
           <HorizontalBars
             caption={t('admin.quality.distribution')}
@@ -51,7 +51,7 @@ export default function AdminQualityPage() {
           {low.length === 0 ? (
             <p className="text-[14px] text-ink-3">{t('admin.quality.lowRatingsEmpty')}</p>
           ) : (
-            <ul className="divide-y divide-line rounded-xl border border-line">
+            <ul className="divide-y divide-line rounded-2xl bg-white">
               {low.map((r) => (
                 <li key={r.id} className="px-4 py-3">
                   <div className="flex items-center justify-between gap-3">
@@ -73,7 +73,7 @@ export default function AdminQualityPage() {
 
       <section className="mt-8">
         <SectionTitle>{t('admin.quality.performanceTable')}</SectionTitle>
-        <div className="relative overflow-x-auto rounded-xl border border-line">
+        <div className="relative overflow-x-auto rounded-2xl bg-white">
           <table className="w-full min-w-[820px] text-left text-[14px]">
             <thead className="border-b border-line bg-surface-1 text-[13px] text-ink-3">
               <tr>

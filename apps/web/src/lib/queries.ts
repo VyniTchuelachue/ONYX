@@ -280,6 +280,7 @@ export const useAdminRequests = (filter: RequestStatus | 'active' | null) =>
 export const useAdminRequest = (id: string | null) => useAdminQuery(['request', id], (b) => b.admin.request(id!), !!id);
 export const useAdminPayments = () => useAdminQuery(['payments'], (b) => b.admin.payments());
 export const useAdminReviews = () => useAdminQuery(['reviews'], (b) => b.admin.reviews());
+export const useAdminInvites = () => useAdminQuery(['invites'], (b) => b.admin.teamInvites());
 export const useAdminTeam = () => useAdminQuery(['team'], (b) => b.admin.team());
 export const useAdminPerformance = () => useAdminQuery(['performance'], (b) => b.admin.performance());
 

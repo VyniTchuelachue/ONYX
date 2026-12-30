@@ -29,9 +29,15 @@ const SUPABASE_STUBS = `
     id uuid primary key,
     email text,
     email_confirmed_at timestamptz default now(),
+    encrypted_password text,
     raw_user_meta_data jsonb,
     created_at timestamptz default now()
   );
+  create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users (id) on delete cascade);
+  create function auth.jwt() returns jsonb language sql stable as $$
+    select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
+  $$;
+  grant execute on function auth.jwt() to anon, authenticated, service_role;
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
   $$;
@@ -482,14 +488,48 @@ async function main() {
   await expectError(driverB, 'select * from public.team_members()', [], /ONYX:forbidden/, 'or see who is in it');
   await expectError(null, 'select * from public.team_members()', [], /permission denied/, 'visitors cannot even ask');
   await expectError(adminUser, setLevel, ['nobody@example.cm', 'admin'], /ONYX:not_found/, 'only existing accounts are added');
-  await db.query('update auth.users set email_confirmed_at = null where id = $1', [employee]);
-  await expectError(adminUser, setLevel, ['employee@example.cm', 'manager'], /ONYX:not_found/, 'and only with a confirmed address');
-  await db.query('update auth.users set email_confirmed_at = now() where id = $1', [employee]);
-  await expectError(adminUser, setLevel, ['jeanpaul@example.cm', 'manager'], /ONYX:conflict/, 'a technician cannot verify themself');
-  await as(adminUser, setLevel, [' Admin2@example.cm ', 'admin']);
+  await expectError(adminUser, setLevel, ['employee@example.cm', 'manager'], /ONYX:not_found/, 'an ordinary account is invited, not promoted');
+
+  const invite = async (by: string, email: string, level: string) => (await as(by, 'select public.invite_to_team($1, $2) as code', [email, level]))[0]!.code as string;
+  const accept = 'select public.accept_team_invite($1) as level';
+  await expectError(driverB, 'select public.invite_to_team($1, $2)', ['franck@example.cm', 'admin'], /ONYX:forbidden/, 'users cannot invite');
+  await expectError(adminUser, "select public.invite_owner('x@example.cm')", [], /permission denied/, 'the owner shortcut is closed to apps');
+  await expectError(adminUser, 'select public.invite_to_team($1, $2)', ['jeanpaul@example.cm', 'manager'], /ONYX:conflict/, 'a technician cannot verify themself');
+  await expectError(adminUser, 'select public.invite_to_team($1, $2)', ['ops@example.cm', 'admin'], /ONYX:email_taken/, 'members are not invited twice');
+  const first = await invite(adminUser, ' Admin2@example.cm ', 'admin');
+  const code = await invite(adminUser, 'admin2@example.cm', 'admin');
+  ok((await as(null, 'select * from public.team_invitation($1)', [first])).length === 0, 'a new link replaces the old one');
+  const seen = await as(null, 'select * from public.team_invitation($1)', [code]);
+  ok(seen[0]?.email === 'admin2@example.cm' && seen[0]?.level === 'admin' && seen[0]?.invited_by === 'Ops', 'the link says who invites whom');
+  ok((await as(null, 'select * from public.team_invitation($1)', ['guess'])).length === 0, 'a wrong code says nothing');
+  await expectError(null, 'select * from public.team_invites', [], /permission denied/, 'invitations cannot be listed');
+  await expectError(adminUser, 'select * from public.team_invites', [], /permission denied/, 'and codes cannot be read, even by an owner');
+  await expectError(driverB, accept, [code], /ONYX:forbidden/, 'someone else with the link gets nothing');
+  await expectError(null, accept, [code], /permission denied/, 'an account is needed');
+  // Another person had opened the account with a password; the invited person comes with Google.
+  const [ownSession] = (await db.query<Row>('insert into auth.sessions (user_id) values ($1), ($1) returning id', [adminTwo])).rows;
+  await db.query("update auth.users set encrypted_password = 'old' where id = $1", [adminTwo]);
+  await db.exec(`select set_config('request.jwt.claims', '{"amr":[{"method":"oauth"}],"session_id":"${ownSession!.id}"}', false)`);
+  ok((await as(adminTwo, accept, [code]))[0]!.level === 'admin', 'the invited person joins');
+  await db.exec("select set_config('request.jwt.claims', '', false)");
+  const remaining = (await db.query<Row>('select u.encrypted_password, (select count(*)::int from auth.sessions s where s.user_id = u.id) as sessions from auth.users u where u.id = $1', [adminTwo])).rows[0]!;
+  ok(remaining.encrypted_password === null && remaining.sessions === 1, 'older passwords and sessions stop working');
   ok((await levelOf(adminTwo)).team_level === 'admin', 'the owner names an admin');
-  await as(adminTwo, setLevel, ['employee@example.cm', 'manager']);
+  await expectError(adminTwo, accept, [code], /ONYX:not_found/, 'a link works once');
+  await expectError(adminTwo, 'select public.invite_to_team($1, $2)', ['boss@example.cm', 'owner'], /ONYX:forbidden/, 'an admin cannot invite an owner');
+  const stale = await invite(adminTwo, 'franck@example.cm', 'manager');
+  await db.query("update public.team_invites set expires_at = now() - interval '1 minute' where email = 'franck@example.cm'");
+  await expectError(driverB, accept, [stale], /ONYX:not_found/, 'a link expires');
+  const cancelled = await invite(adminTwo, 'franck@example.cm', 'manager');
+  const [openInvite] = await as(adminTwo, 'select id from public.team_invitations()');
+  await as(adminTwo, 'select public.cancel_team_invite($1)', [openInvite!.id]);
+  await expectError(driverB, accept, [cancelled], /ONYX:not_found/, 'a cancelled link is dead');
+  await as(employee, accept, [await invite(adminTwo, 'employee@example.cm', 'manager')]);
   ok((await levelOf(employee)).team_level === 'manager', 'an admin adds a manager');
+  const found = (await as(employee, "select public.admin_search('franck') as r"))[0]!.r;
+  ok(found.people.length === 1 && found.people[0].email === 'franck@example.cm', 'the team finds a customer by name');
+  ok((await as(employee, "select public.admin_search('99 00 00 00') as r"))[0]!.r.people.length > 0, 'or by phone number');
+  await expectError(driverB, "select public.admin_search('ops')", [], /ONYX:forbidden/, 'nobody else can search');
   await as(adminTwo, setLevel, ['employee@example.cm', 'admin']);
   ok((await levelOf(employee)).team_level === 'admin', 'an admin names another admin');
   await expectError(adminTwo, setLevel, ['employee@example.cm', 'manager'], /ONYX:forbidden/, 'but cannot demote an admin');

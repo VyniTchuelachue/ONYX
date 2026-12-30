@@ -38,7 +38,7 @@ export default function AdminPaymentsPage() {
         <StatTile label={t('admin.kpis.unsettled')} value={fmt.money(totals.unsettled)} tone={totals.unsettled > 0 ? 'warn' : undefined} />
       </dl>
 
-      <section className="mt-8 rounded-xl border border-line bg-surface-1 p-5">
+      <section className="mt-8 rounded-2xl bg-white p-5">
         <SectionTitle>{t('admin.payments.byMethod')}</SectionTitle>
         <HorizontalBars
           caption={t('admin.payments.byMethod')}
@@ -47,7 +47,7 @@ export default function AdminPaymentsPage() {
         />
       </section>
 
-      <div className="mt-8 relative overflow-x-auto rounded-xl border border-line">
+      <div className="mt-8 relative overflow-x-auto rounded-2xl bg-white">
         <table className="w-full min-w-[780px] text-left text-[14px]">
           <thead className="border-b border-line bg-surface-1 text-[13px] text-ink-3">
             <tr>

@@ -8,7 +8,7 @@ import { useI18n } from '@/lib/i18n';
 import { useFormat } from '@/lib/format';
 import { useAction, useAdminRequest, useAdminRequests } from '@/lib/queries';
 import { Facts, PageContainer, PageHeader, PageSkeleton } from '@/components/page';
-import { StatusPill } from '@/components/requests/request-row';
+import { RequestRow, StatusPill } from '@/components/requests/request-row';
 import { QuoteCard } from '@/components/requests/quote-card';
 import { Timeline } from '@/components/requests/timeline';
 import { CategoryIcon } from '@/components/requests/category-icon';
@@ -33,7 +33,8 @@ function RequestsAdmin() {
   const fmt = useFormat();
   const params = useSearchParams();
   const router = useRouter();
-  const [filter, setFilter] = useState<RequestStatus | 'active' | null>(null);
+  const wanted = params.get('status') as RequestStatus | null;
+  const [filter, setFilter] = useState<RequestStatus | 'active' | null>(wanted && FILTERS.includes(wanted) ? wanted : null);
   const openId = params.get('open');
   const list = useAdminRequests(filter);
 
@@ -59,7 +60,13 @@ function RequestsAdmin() {
       ) : list.data.length === 0 ? (
         <EmptyState title={t('admin.noData')} />
       ) : (
-        <div className="mt-5 relative overflow-x-auto rounded-xl border border-line">
+        <>
+        <div className="mt-5 divide-y divide-line rounded-2xl bg-white px-4 md:hidden">
+          {list.data.map((r) => (
+            <RequestRow key={r.id} request={r} href={`/equipe/requests?open=${r.id}`} />
+          ))}
+        </div>
+        <div className="relative mt-5 hidden overflow-x-auto rounded-2xl bg-white md:block">
           <table className="w-full min-w-[760px] text-left text-[14px]">
             <thead className="border-b border-line bg-surface-1 text-[13px] text-ink-3">
               <tr>
@@ -83,7 +90,7 @@ function RequestsAdmin() {
                   <td className="px-4 py-3 text-ink">
                     <span className="flex items-center gap-2">
                       <CategoryIcon category={r.category} className="size-4 text-ink-3" />
-                      {t(`categories.${r.category}`)}
+                      <span className="max-w-[15rem] truncate">{r.title ?? t(`categories.${r.category}`)}</span>
                     </span>
                   </td>
                   <td className="max-w-[10rem] truncate px-4 py-3 text-ink-2">{r.contactName}</td>
@@ -98,6 +105,7 @@ function RequestsAdmin() {
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       <RequestSheet id={openId} onClose={() => open(null)} />

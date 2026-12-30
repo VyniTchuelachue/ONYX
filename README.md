@@ -39,8 +39,8 @@ copy `apps/web/.env.example` to `apps/web/.env.local` and fill it in.
 1. Create a project, then apply `supabase/migrations/*.sql` in order (SQL editor, or
    `npx supabase link` + `npx supabase db push`).
 2. Optional development data: run `supabase/seed.sql` (regenerate with `npm run db:seed`).
-3. Sign up on the site with your own address, then name yourself owner in the SQL editor:
-   `select public.make_owner('you@example.com');` (see The ONYX team).
+3. Invite yourself as owner in the SQL editor: `select public.invite_owner('you@example.com');`
+   then open the link it returns (see The ONYX team).
 4. Sign-up confirmations and password resets are emailed by Supabase Auth:
    - Authentication → URL Configuration: set the Site URL to your production address (on
      Vercel, the one under Settings → Domains, e.g. `https://onyx-xxxx.vercel.app`) and add
@@ -69,7 +69,7 @@ copy `apps/web/.env.example` to `apps/web/.env.local` and fill it in.
 
 ```bash
 npm test           # core unit tests: rules, triage, i18n parity, alerts, accounts, demo job flow, marketplace
-npm run db:test    # 169 checks: migrations + RLS + job lifecycle + marketplace + alerts + account deletion in embedded Postgres
+npm run db:test    # 188 checks: migrations + RLS + job lifecycle + marketplace + alerts + account deletion in embedded Postgres
 npm run typecheck
 ```
 
@@ -104,8 +104,10 @@ NEXT_PUBLIC_PRO_URL=http://pro.localhost:3000 npm run dev`.
 | Administrator | The whole platform, money included; adds administrators and managers, removes managers |
 | Manager | For employees: technicians, requests, reviews. No amounts, no team |
 
-- Nobody can sign up for these. The first owner is named from the Supabase SQL editor with
-  `make_owner()`; after that, access is given to existing accounts on the Team page.
+- Entry is by invitation only: a private link (`/invitation?code=…`) tied to one email address,
+  valid 7 days, usable once. The first owner gets theirs from the Supabase SQL editor with
+  `invite_owner()`; the others are created on the Team page. Only a fingerprint of the code is
+  stored, so a link is shown once (`supabase/migrations/20261231100000_team_invites.sql`).
 - The space is at `/equipe` on the main address. There is no link to it and no separate sign-in
   page: members sign in like everyone else and are taken there. For anyone else the address
   answers "page not found" (`src/server/team-pass.ts`). What really protects the data is the

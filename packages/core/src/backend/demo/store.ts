@@ -9,6 +9,7 @@ import type {
   Review,
   ServiceOffer,
   ServiceRequest,
+  TeamInvite,
   TechnicianDocument,
   TechnicianPrivate,
 } from '../../types';
@@ -19,7 +20,7 @@ import { uuid } from '../../domain/codes';
 import type { KeyValueStorage } from '../storage';
 import { STORAGE_KEYS } from '../storage';
 
-export const DEMO_DB_VERSION = 6;
+export const DEMO_DB_VERSION = 7;
 
 /** A job post with the contact details only its client (and the person hired) can see. */
 export interface DemoJob extends Omit<JobPost, 'proposalCount'> {
@@ -57,6 +58,7 @@ export interface DemoDb {
   messages: Message[];
   /** Who gave each team member access, and when. */
   teamAdded: Record<string, { by: string; at: string }>;
+  teamInvites: (TeamInvite & { code: string; by: string })[];
   sessionUserId: string | null;
 }
 
@@ -122,6 +124,7 @@ export function createSeedDb(now: Date = new Date()): DemoDb {
     documents,
     ...market,
     teamAdded: {},
+    teamInvites: [],
     sessionUserId: null,
   };
 }

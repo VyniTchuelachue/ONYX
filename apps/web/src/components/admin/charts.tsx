@@ -203,7 +203,7 @@ export function HorizontalBars({
 /** Stat tile: label, value (proportional figures), optional context line. */
 export function StatTile({ label, value, context, tone, className }: { label: string; value: ReactNode; context?: ReactNode; tone?: 'warn'; className?: string }) {
   return (
-    <div className={cn('rounded-xl border bg-surface-1 p-4', tone === 'warn' ? 'border-brand/40' : 'border-line', className)}>
+    <div className={cn('rounded-2xl bg-white p-5', tone === 'warn' && 'ring-1 ring-brand/40', className)}>
       <dt className="text-[13px] text-ink-3">{label}</dt>
       <dd className="mt-1.5 text-[24px] leading-none font-semibold text-ink">{value}</dd>
       {context && <dd className="mt-1.5 text-[12px] text-ink-3">{context}</dd>}

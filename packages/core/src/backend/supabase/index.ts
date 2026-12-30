@@ -1,4 +1,5 @@
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
+import type { TeamLevel } from '../../constants';
 import { haversineKm, placeLabelFor } from '../../domain/geo';
 import { matchesText } from '../../domain/market';
 import {
@@ -306,6 +307,14 @@ export function createSupabaseBackend(sb: SupabaseClient, opts: SupabaseBackendO
         myTechId = null;
         // The account no longer exists on the server: only this device's session is left to clear.
         await sb.auth.signOut({ scope: 'local' });
+      },
+      async teamInvitation(code) {
+        const rows = await run<any[]>(sb.rpc('team_invitation', { p_code: code }));
+        const r = rows?.[0];
+        return r ? { email: r.email, level: r.level, invitedBy: r.invited_by ?? null, expiresAt: r.expires_at } : null;
+      },
+      async acceptTeamInvitation(code) {
+        return (await run<any>(sb.rpc('accept_team_invite', { p_code: code }))) as TeamLevel;
       },
       async signOut() {
         myTechId = null;
@@ -760,6 +769,24 @@ export function createSupabaseBackend(sb: SupabaseClient, opts: SupabaseBackendO
       },
       async setTeamLevel(email, level) {
         await run(sb.rpc('set_team_level', { p_email: email.trim(), p_level: level }));
+      },
+      async inviteToTeam(email, level) {
+        return (await run<any>(sb.rpc('invite_to_team', { p_email: email, p_level: level }))) as string;
+      },
+      async teamInvites() {
+        const rows = await run<any[]>(sb.rpc('team_invitations'));
+        return (rows ?? []).map((r) => ({ id: r.id, email: r.email, level: r.level, invitedBy: r.invited_by ?? null, createdAt: r.created_at, expiresAt: r.expires_at }));
+      },
+      async cancelInvite(id) {
+        await run(sb.rpc('cancel_team_invite', { p_id: id }));
+      },
+      async search(text) {
+        const r = await run<any>(sb.rpc('admin_search', { p_text: text }));
+        return {
+          people: r.people.map((x: any) => ({ id: x.id, fullName: x.full_name ?? '', email: x.email, phone: x.phone, createdAt: x.created_at })),
+          technicians: r.technicians.map((x: any) => ({ id: x.id, businessName: x.business_name, ownerName: x.owner_name, area: x.area, photoUrl: x.photo_url, verificationStatus: x.verification_status })),
+          requests: r.requests.map((x: any) => ({ id: x.id, code: x.code, title: x.title, category: x.category, contactName: x.contact_name, status: x.status, createdAt: x.created_at })),
+        };
       },
       async removeFromTeam(userId) {
         await run(sb.rpc('remove_from_team', { p_user_id: userId }));

@@ -58,7 +58,7 @@ function TechniciansAdmin() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('technicians.searchPlaceholder')}
-            className="h-10 w-full rounded-md border border-line bg-surface-2 pr-3 pl-10 text-[15px] text-ink placeholder:text-ink-3 focus:border-brand/70 focus:outline-none"
+            className="h-11 w-full rounded-full border border-line-strong bg-white pr-3 pl-10 text-[15px] text-ink placeholder:text-ink-3 focus:border-brand/70 focus:outline-none"
           />
         </label>
       </div>
@@ -72,7 +72,24 @@ function TechniciansAdmin() {
       ) : rows.length === 0 ? (
         <EmptyState title={t('admin.noData')} />
       ) : (
-        <div className="mt-5 relative overflow-x-auto rounded-xl border border-line">
+        <>
+        <ul className="mt-5 divide-y divide-line rounded-2xl bg-white px-4 md:hidden">
+          {rows.map((x) => (
+            <li key={x.id}>
+              <Link href={`/equipe/technicians/${x.id}`} className="flex items-center gap-3 py-3.5">
+                <Avatar name={x.businessName} photoUrl={x.photoUrl} />
+                <span className="min-w-0 flex-1 leading-tight">
+                  <span className="block truncate text-[16px] font-medium text-ink">{x.businessName}</span>
+                  <span className="mt-0.5 block truncate text-[14px] text-ink-3">
+                    {x.area}, {x.specialties.map((s) => t(`specialtyShort.${s}`)).join(', ')}
+                  </span>
+                </span>
+                <Pill tone={VERIFICATION_TONE[x.verificationStatus]}>{t(`admin.verificationStatus.${x.verificationStatus}`)}</Pill>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="relative mt-5 hidden overflow-x-auto rounded-2xl bg-white md:block">
           <table className="w-full min-w-[720px] text-left text-[14px]">
             <thead className="border-b border-line bg-surface-1 text-[13px] text-ink-3">
               <tr>
@@ -113,6 +130,7 @@ function TechniciansAdmin() {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </PageContainer>
   );

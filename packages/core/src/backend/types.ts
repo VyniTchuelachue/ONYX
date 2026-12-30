@@ -26,6 +26,7 @@ import type {
 } from '../schemas';
 import type {
   AdminMetrics,
+  AdminSearchResults,
   Conversation,
   GeoPoint,
   InboxItem,
@@ -44,6 +45,7 @@ import type {
   ServiceOffer,
   ServiceRequest,
   Technician,
+  TeamInvite,
   TeamMember,
   TechnicianDocument,
   TechnicianPerformance,
@@ -109,6 +111,10 @@ export interface AuthPort {
    * and their payments stay, anonymised. Fails with `conflict` while a job is still open.
    */
   deleteAccount(): Promise<void>;
+  /** The invitation to the ONYX team behind a link, or null. Works signed out. */
+  teamInvitation(code: string): Promise<Omit<TeamInvite, 'id' | 'createdAt'> | null>;
+  /** Join the team with the invited address. `forbidden`: signed in with another address. */
+  acceptTeamInvitation(code: string): Promise<TeamLevel>;
   signOut(): Promise<void>;
   updateProfile(patch: ProfilePatch): Promise<Profile>;
   /** Bearer token for calling ONYX HTTP APIs (e.g. the assistant). */
@@ -258,7 +264,14 @@ export interface AdminPort {
 
   /** The ONYX team. Owners and admins only. */
   team(): Promise<TeamMember[]>;
-  /** Give an existing account access, or change its level. `not_found`: no confirmed account; `conflict`: a technician; `limit_reached`: the last owner. */
+  /** Change the level of someone in the team. `limit_reached`: the last owner. */
   setTeamLevel(email: string, level: TeamLevel): Promise<void>;
+  /** Returns the code of a private link, shown once. `email_taken`: already in the team; `conflict`: a technician. */
+  inviteToTeam(email: string, level: TeamLevel): Promise<string>;
+  teamInvites(): Promise<TeamInvite[]>;
+  cancelInvite(id: string): Promise<void>;
+
+  /** Customers, technicians and requests, by name, phone, email or code. */
+  search(text: string): Promise<AdminSearchResults>;
   removeFromTeam(userId: string): Promise<void>;
 }

@@ -1,10 +1,10 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { useState } from 'react';
-import { ExternalLink, FileText } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Check, Circle, ExternalLink, FileText, MessageCircle, Phone } from 'lucide-react';
 import { toast } from 'sonner';
-import type { VerificationStatus } from '@onyx/core';
+import type { DocumentKind, TechnicianPrivate, VerificationStatus } from '@onyx/core';
 import { formatPhone } from '@onyx/core';
 import { useI18n } from '@/lib/i18n';
 import { useFormat } from '@/lib/format';
@@ -13,7 +13,7 @@ import { Facts, PageContainer, PageHeader, PageSkeleton } from '@/components/pag
 import { VERIFICATION_TONE } from '@/components/admin/tones';
 import { StatTile } from '@/components/admin/charts';
 import { Avatar, EmptyState, Pill, SectionTitle, StarRow } from '@/components/ui/bits';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/field';
 
@@ -53,7 +53,7 @@ export default function AdminTechnicianPage() {
     );
 
   return (
-    <PageContainer wide className="max-w-4xl">
+    <PageContainer wide>
       <PageHeader
         back="/equipe/technicians"
         title={
@@ -76,26 +76,29 @@ export default function AdminTechnicianPage() {
         <p className="mb-5 rounded-lg border border-danger/30 bg-danger/8 px-4 py-3 text-[14px] text-ink-2">{x.verificationNote}</p>
       )}
 
-      <div className="mb-8 flex flex-wrap gap-2">
-        {x.verificationStatus !== 'verified' && (
-          <Button loading={setStatus.isPending && setStatus.variables?.status === 'verified'} onClick={() => apply('verified')}>
-            {x.verificationStatus === 'suspended' ? t('admin.actions.reinstate') : t('admin.actions.verify')}
-          </Button>
-        )}
-        {x.verificationStatus === 'pending' && (
-          <Button variant="danger" onClick={() => setNoteFor('rejected')}>
-            {t('admin.actions.reject')}
-          </Button>
-        )}
-        {x.verificationStatus === 'verified' && (
-          <Button variant="danger" onClick={() => setNoteFor('suspended')}>
-            {t('admin.actions.suspend')}
-          </Button>
-        )}
-      </div>
-
-      <div className="grid gap-8 lg:grid-cols-2">
-        <section>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <Decision technician={x} documents={documents.map((d) => d.kind)}>
+        <div className="flex flex-col gap-2.5">
+          {x.verificationStatus !== 'verified' && (
+            <Button loading={setStatus.isPending && setStatus.variables?.status === 'verified'} onClick={() => apply('verified')}>
+              {x.verificationStatus === 'suspended' ? t('admin.actions.reinstate') : t('admin.actions.verify')}
+            </Button>
+          )}
+          {x.verificationStatus === 'pending' && (
+            <Button variant="danger" onClick={() => setNoteFor('rejected')}>
+              {t('admin.actions.reject')}
+            </Button>
+          )}
+          {x.verificationStatus === 'verified' && (
+            <Button variant="danger" onClick={() => setNoteFor('suspended')}>
+              {t('admin.actions.suspend')}
+            </Button>
+          )}
+        </div>
+      </Decision>
+      <div className="space-y-5 lg:order-1">
+      <div className="grid gap-5 xl:grid-cols-2">
+        <section className="rounded-2xl bg-white p-5 sm:p-6">
           <SectionTitle>{t('admin.contact')}</SectionTitle>
           <Facts
             items={[
@@ -107,7 +110,7 @@ export default function AdminTechnicianPage() {
             ]}
           />
         </section>
-        <section>
+        <section className="rounded-2xl bg-white p-5 sm:p-6">
           <SectionTitle>{t('admin.profileSection')}</SectionTitle>
           <Facts
             items={[
@@ -124,35 +127,21 @@ export default function AdminTechnicianPage() {
         </section>
       </div>
 
-      <section className="mt-8">
+      <section className="rounded-2xl bg-white p-5 sm:p-6">
         <SectionTitle>{t('admin.documents')}</SectionTitle>
         {documents.length === 0 ? (
           <p className="text-[14px] text-ink-3">{t('admin.noDocuments')}</p>
         ) : (
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid gap-4 sm:grid-cols-2">
             {documents.map((d) => (
-              <li key={d.id} className="flex items-center gap-3 rounded-lg border border-line bg-surface-1 px-4 py-3">
-                <FileText className="size-5 text-brand" aria-hidden="true" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[14px] text-ink">{t(`onboarding.documents.${d.kind}`)}</span>
-                  <span className="block truncate text-[12px] text-ink-3">{d.fileName}</span>
-                </span>
-                {d.url ? (
-                  <a href={d.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[13px] font-medium text-brand hover:underline">
-                    {t('admin.view')}
-                    <ExternalLink className="size-3.5" aria-hidden="true" />
-                  </a>
-                ) : (
-                  <span className="text-[13px] text-ink-3">—</span>
-                )}
-              </li>
+              <DocumentCard key={d.id} label={t(`onboarding.documents.${d.kind}`)} fileName={d.fileName} url={d.url} />
             ))}
           </ul>
         )}
       </section>
 
       {p && (
-        <section className="mt-8">
+        <section className="rounded-2xl bg-white p-5 sm:p-6">
           <SectionTitle>{t('admin.performance')}</SectionTitle>
           <dl className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
             <StatTile label={t('admin.columns.completed30d')} value={fmt.number(p.jobsCompleted30d)} />
@@ -163,7 +152,7 @@ export default function AdminTechnicianPage() {
         </section>
       )}
 
-      <section className="mt-8">
+      <section className="rounded-2xl bg-white p-5 sm:p-6">
         <SectionTitle>{t('technicians.reviewsTitle')}</SectionTitle>
         {reviews.length === 0 && <p className="text-[14px] text-ink-3">{t('technicians.noReviewsYet')}</p>}
         <ul className="divide-y divide-line">
@@ -180,6 +169,8 @@ export default function AdminTechnicianPage() {
           ))}
         </ul>
       </section>
+      </div>
+      </div>
 
       <Sheet
         open={noteFor !== null}
@@ -208,5 +199,85 @@ export default function AdminTechnicianPage() {
         {noteError && <p className="mt-2 text-[13px] text-danger-soft">{noteError}</p>}
       </Sheet>
     </PageContainer>
+  );
+}
+
+/** What to check, how to reach the person, and the decision: always in view. */
+function Decision({ technician: x, documents, children }: { technician: TechnicianPrivate; documents: DocumentKind[]; children: ReactNode }) {
+  const { t } = useI18n();
+  const checks = [
+    { label: t('admin.checks.identity'), ok: documents.includes('id_card') },
+    { label: t('admin.checks.workshop'), ok: documents.includes('garage_photo') || documents.includes('business_license') },
+    { label: t('admin.checks.phone'), ok: !!x.phone },
+    { label: t('admin.checks.photo'), ok: !!x.photoUrl },
+  ];
+  return (
+    <aside className="rounded-2xl bg-white p-5 sm:p-6 lg:sticky lg:top-6 lg:order-2">
+      <h2 className="text-[18px] font-semibold text-ink">{t('admin.checks.title')}</h2>
+      <ul className="mt-4 space-y-3">
+        {checks.map((c) => (
+          <li key={c.label} className={c.ok ? 'flex items-center gap-3 text-[15px] text-ink' : 'flex items-center gap-3 text-[15px] text-ink-3'}>
+            {c.ok ? (
+              <span className="grid size-6 place-items-center rounded-full bg-brand text-white">
+                <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
+              </span>
+            ) : (
+              <Circle className="size-6 text-line-strong" aria-hidden="true" />
+            )}
+            {c.label}
+            {!c.ok && <span className="ml-auto text-[13px]">{t('admin.checks.missing')}</span>}
+          </li>
+        ))}
+      </ul>
+      {x.phone && (
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <a href={`tel:${x.phone}`} className={buttonClass('secondary', 'md', 'px-3')}>
+            <Phone className="size-4" aria-hidden="true" />
+            {t('technicians.call')}
+          </a>
+          <a href={`https://wa.me/${(x.whatsapp ?? x.phone).replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className={buttonClass('secondary', 'md', 'px-3')}>
+            <MessageCircle className="size-4" aria-hidden="true" />
+            WhatsApp
+          </a>
+        </div>
+      )}
+      <div className="mt-5 border-t border-line pt-5">{children}</div>
+    </aside>
+  );
+}
+
+/** Photos show at once; PDFs open in a tab. */
+function DocumentCard({ label, fileName, url }: { label: string; fileName: string; url: string | null }) {
+  const { t } = useI18n();
+  const image = !!url && /\.(jpe?g|png|webp)$/i.test(fileName);
+  const inside = (
+    <>
+      <span className="grid h-44 place-items-center overflow-hidden bg-surface-2">
+        {image ? (
+          // eslint-disable-next-line @next/next/no-img-element -- a private, signed address
+          <img src={url} alt={label} className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+        ) : (
+          <FileText className="size-10 text-ink-3" strokeWidth={1.5} aria-hidden="true" />
+        )}
+      </span>
+      <span className="flex items-center gap-3 px-4 py-3">
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block text-[15px] font-medium text-ink">{label}</span>
+          <span className="mt-0.5 block truncate text-[13px] text-ink-3">{fileName}</span>
+        </span>
+        {url && <ExternalLink className="size-4 shrink-0 text-brand" aria-label={t('admin.view')} />}
+      </span>
+    </>
+  );
+  return (
+    <li className="overflow-hidden rounded-xl border border-line">
+      {url ? (
+        <a href={url} target="_blank" rel="noopener noreferrer" className="group block">
+          {inside}
+        </a>
+      ) : (
+        inside
+      )}
+    </li>
   );
 }

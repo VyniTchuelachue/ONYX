@@ -335,6 +335,22 @@ export interface TechnicianPerformance {
   revenue30d: number | null;
 }
 
+/** An invitation to the ONYX team that has not been used yet. */
+export interface TeamInvite {
+  id: string;
+  email: string;
+  level: TeamLevel;
+  invitedBy: string | null;
+  createdAt: Timestamp;
+  expiresAt: Timestamp;
+}
+
+export interface AdminSearchResults {
+  people: { id: string; fullName: string; email: string | null; phone: string | null; createdAt: Timestamp }[];
+  technicians: { id: string; businessName: string; ownerName: string; area: string; photoUrl: string | null; verificationStatus: VerificationStatus }[];
+  requests: { id: string; code: string; title: string | null; category: IssueCategory; contactName: string; status: RequestStatus; createdAt: Timestamp }[];
+}
+
 export interface TeamMember {
   userId: string;
   fullName: string;

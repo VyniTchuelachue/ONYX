@@ -35,9 +35,21 @@ describe('ONYX team', () => {
     await rejectsWith(backend.admin.setTeamLevel(AWA.email, 'owner'), 'forbidden');
 
     await backend.auth.demo!.signInAs('admin');
-    await rejectsWith(backend.admin.setTeamLevel('nobody@example.cm', 'admin'), 'not_found');
-    await rejectsWith(backend.admin.setTeamLevel('jeanpaul@demo.onyx', 'manager'), 'conflict');
-    await backend.admin.setTeamLevel(' AWA@example.cm ', 'manager');
+    await rejectsWith(backend.admin.setTeamLevel(AWA.email, 'admin'), 'not_found');
+    await rejectsWith(backend.admin.inviteToTeam('jeanpaul@demo.onyx', 'manager'), 'conflict');
+    const old = await backend.admin.inviteToTeam(AWA.email, 'manager');
+    const code = await backend.admin.inviteToTeam(' AWA@example.cm ', 'manager');
+    assert.equal((await backend.admin.teamInvites()).length, 1);
+    assert.equal(await backend.auth.teamInvitation(old), null, 'a new link replaces the old one');
+    await rejectsWith(backend.auth.acceptTeamInvitation(code), 'forbidden');
+    await backend.auth.signOut();
+    assert.deepEqual([(await backend.auth.teamInvitation(code))!.email, (await backend.auth.teamInvitation(code))!.invitedBy], [AWA.email, 'Équipe ONYX']);
+    await backend.auth.signIn(AWA);
+    assert.equal(await backend.auth.acceptTeamInvitation(code), 'manager');
+    await rejectsWith(backend.auth.acceptTeamInvitation(code), 'not_found');
+    assert.ok((await backend.admin.search('arielle')).people.length === 1);
+
+    await backend.auth.demo!.signInAs('admin');
     const [owner, manager] = await backend.admin.team();
     assert.deepEqual([owner!.level, manager!.level, manager!.addedBy], ['owner', 'manager', 'Équipe ONYX']);
     await rejectsWith(backend.admin.removeFromTeam(owner!.userId), 'limit_reached');

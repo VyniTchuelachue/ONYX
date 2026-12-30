@@ -97,6 +97,10 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
     if (!canChangeTeam(me.teamLevel, from, to)) throw new BackendError('forbidden');
     if (from === 'owner' && to !== 'owner' && db().profiles.filter((p) => p.teamLevel === 'owner').length === 1) throw new BackendError('limit_reached', 'ONYX keeps at least one owner');
   };
+  const openInvite = (code: string) => {
+    const i = db().teamInvites.find((x) => x.code === code && x.expiresAt > iso());
+    return i && canChangeTeam(profileOf(i.by)?.teamLevel ?? null, null, i.level) ? i : null;
+  };
   const techById = (id: string | null) => (id ? (db().technicians.find((t) => t.id === id) ?? null) : null);
   const myTech = (): TechnicianPrivate | null => {
     const p = me();
@@ -430,6 +434,27 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
           d.profiles = d.profiles.filter((p) => p.id !== me.id);
           d.sessionUserId = null;
         });
+      },
+      // Same rules as team_invitation() and accept_team_invite() in SQL.
+      async teamInvitation(code) {
+        await delay();
+        const i = openInvite(code);
+        return i ? { email: i.email, level: i.level, invitedBy: i.invitedBy, expiresAt: i.expiresAt } : null;
+      },
+      async acceptTeamInvitation(code) {
+        const p = requireMe();
+        await delay();
+        const i = openInvite(code);
+        if (!i) throw new BackendError('not_found');
+        if (p.email?.toLowerCase() !== i.email) throw new BackendError('forbidden');
+        if (myTech()) throw new BackendError('conflict');
+        store.mutate((d) => {
+          p.role = 'admin';
+          p.teamLevel = p.teamLevel && TEAM_LEVELS.indexOf(p.teamLevel) <= TEAM_LEVELS.indexOf(i.level) ? p.teamLevel : i.level;
+          d.teamAdded[p.id] ??= { by: i.by, at: iso() };
+          d.teamInvites = d.teamInvites.filter((x) => x.id !== i.id);
+        });
+        return p.teamLevel!;
       },
       async signOut() {
         store.mutate((d) => (d.sessionUserId = null));
@@ -1114,14 +1139,59 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
         const me = requireTeamAdmin();
         await delay();
         store.mutate((d) => {
-          const target = d.profiles.find((p) => p.email?.toLowerCase() === email.trim().toLowerCase());
+          const target = d.profiles.find((p) => p.teamLevel !== null && p.email?.toLowerCase() === email.trim().toLowerCase());
           if (!target) throw new BackendError('not_found');
-          if (d.technicians.some((t) => t.userId === target.id)) throw new BackendError('conflict', 'A technician account');
           requireTeamChange(me, target.teamLevel, level);
-          if (target.teamLevel === null) d.teamAdded[target.id] = { by: me.id, at: iso() };
-          target.role = 'admin';
           target.teamLevel = level;
         });
+      },
+      async inviteToTeam(input, level) {
+        const me = requireTeamAdmin();
+        const email = input.trim().toLowerCase();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new BackendError('validation', 'Bad address', { email: 'invalid_email' });
+        requireTeamChange(me, null, level);
+        await delay();
+        const existing = db().profiles.find((p) => p.email?.toLowerCase() === email);
+        if (existing?.teamLevel) throw new BackendError('email_taken');
+        if (existing && db().technicians.some((t) => t.userId === existing.id)) throw new BackendError('conflict', 'A technician account');
+        const code = uuid().replaceAll('-', '');
+        store.mutate((d) => {
+          d.teamInvites = d.teamInvites.filter((i) => i.email !== email);
+          d.teamInvites.unshift({ id: uuid(), email, level, code, by: me.id, invitedBy: me.fullName, createdAt: iso(), expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString() });
+        });
+        return code;
+      },
+      async teamInvites() {
+        requireTeamAdmin();
+        await delay();
+        return db()
+          .teamInvites.filter((i) => i.expiresAt > iso())
+          .map(({ code: _code, by: _by, ...i }) => clone(i));
+      },
+      async cancelInvite(id) {
+        const me = requireTeamAdmin();
+        await delay();
+        store.mutate((d) => {
+          const i = d.teamInvites.find((x) => x.id === id);
+          if (!i) throw new BackendError('not_found');
+          requireTeamChange(me, null, i.level);
+          d.teamInvites = d.teamInvites.filter((x) => x.id !== id);
+        });
+      },
+      async search(text) {
+        requireAdmin();
+        await delay();
+        const q = text.trim().toLowerCase();
+        const digits = q.replace(/\D/g, '');
+        if (q.length < 2) return { people: [], technicians: [], requests: [] };
+        const has = (...values: (string | null | undefined)[]) => values.some((v) => v?.toLowerCase().includes(q));
+        const phone = (v: string | null | undefined) => digits.length >= 4 && !!v?.includes(digits);
+        const newest = <T extends { createdAt: string }>(list: T[]) => list.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6);
+        return {
+          people: newest(db().profiles.filter((p) => p.role === 'driver' && (has(p.fullName, p.email) || phone(p.phone)))).map(({ id, fullName, email, phone: tel, createdAt }) => ({ id, fullName, email, phone: tel, createdAt })),
+          technicians: newest(db().technicians.filter((t) => has(t.businessName, t.ownerName) || phone(t.phone))).map(({ id, businessName, ownerName, area, photoUrl, verificationStatus }) => ({ id, businessName, ownerName, area, photoUrl, verificationStatus })),
+          requests: newest(db().requests.filter((r) => has(r.code, r.contactName, r.title) || phone(r.contactPhone))).map(({ id, code, title, category, contactName, status, createdAt }) => ({ id, code, title, category, contactName, status, createdAt })),
+        };
       },
       async removeFromTeam(userId) {
         const me = requireTeamAdmin();
