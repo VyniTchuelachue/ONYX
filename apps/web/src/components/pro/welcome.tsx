@@ -45,9 +45,9 @@ function Hero() {
         poster="/photos/technician-film-hd.webp"
         className="absolute inset-x-0 top-0 -z-20 h-[400px] md:h-full"
         position="object-[72%_30%] md:object-[50%_35%]"
+        shade="[--shade-phone:60%]"
         toggleClassName="absolute top-4 right-4 z-10 md:top-auto md:right-6 md:bottom-6"
       />
-      <div className="absolute inset-x-0 top-0 -z-10 h-[400px] bg-linear-to-t from-night via-night/20 to-night/10 md:h-full md:bg-linear-to-r md:from-night md:via-night/70 md:to-night/10" />
       <div className={cn(WRAP, 'grid items-center gap-10 pt-64 pb-12 md:min-h-[680px] md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:py-20')}>
         <div>
           <h1 className="font-display text-[46px] leading-[0.98] sm:text-[68px] lg:text-[80px]">{t('proHome.title')}</h1>
@@ -84,7 +84,7 @@ function Alerts() {
     { place: 'Makepe', km: 4.1, price: 45000 },
   ];
   return (
-    <div aria-hidden="true" className="relative hidden h-[88px] w-[360px] self-end justify-self-end md:mr-20 md:block">
+    <div aria-hidden="true" className="relative hidden h-[88px] w-[360px] self-end justify-self-end lg:mr-20 lg:block">
       {rows.map((r, i) => (
         <div
           key={r.place}

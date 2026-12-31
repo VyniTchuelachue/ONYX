@@ -94,12 +94,12 @@ function Hero() {
         poster="/photos/hero-film-hd.webp"
         className="absolute inset-x-0 top-0 -z-20 h-[340px] md:h-full"
         position="object-[78%_35%] md:object-center"
+        shade="[--shade-phone:52%]"
         toggleClassName="absolute top-4 right-4 z-10 md:top-auto md:right-6 md:bottom-6"
       />
-      <div className="absolute inset-x-0 top-0 -z-10 h-[340px] bg-linear-to-t from-night via-night/25 to-transparent md:h-full md:bg-linear-to-r md:from-night/90 md:via-night/50 md:to-transparent" />
       <div className="flex min-h-[560px] max-w-[660px] lg:min-h-[600px] flex-col justify-end px-5 pt-60 pb-8 sm:px-12 sm:pb-14 md:justify-center md:pt-14">
         <h1 className="font-display text-[42px] leading-[1] sm:text-[58px] lg:text-[62px]">{t('landing.title')}</h1>
-        <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-white/90 sm:text-[19px]">{t('landing.sub')}</p>
+        <p className="mt-5 max-w-[46ch] md:max-lg:max-w-[36ch] text-[17px] leading-relaxed text-white/90 sm:text-[19px]">{t('landing.sub')}</p>
 
         <div className="mt-7 rounded-[28px] bg-night/60 p-3 backdrop-blur-md sm:p-4">
           <nav aria-label={t('landing.iAm')} className="grid grid-cols-[1.3fr_1fr] gap-1 rounded-full bg-white/12 p-1 text-center text-[14px] font-medium whitespace-nowrap sm:grid-cols-2 sm:text-[15px]">

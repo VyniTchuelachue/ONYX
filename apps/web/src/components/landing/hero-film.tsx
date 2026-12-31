@@ -8,14 +8,14 @@ import { PlayToggle } from '../ui/play-toggle';
 interface Connection {
   saveData?: boolean;
   effectiveType?: string;
-  downlink?: number;
 }
 
 /**
  * A film behind the first screen, over its own first image: the page never waits for it. It
  * stays a photo for people who asked for less motion or to save data, and on very slow networks.
+ * `shade` darkens only the side the text is on, so the people in the film stay clear.
  */
-export function FilmBackdrop({ name, poster, position, className, toggleClassName }: { name: 'hero' | 'technician'; poster: string; position: string; className?: string; toggleClassName: string }) {
+export function FilmBackdrop({ name, poster, position, className, shade, toggleClassName }: { name: 'hero' | 'technician'; poster: string; position: string; className?: string; shade: string; toggleClassName: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -23,11 +23,9 @@ export function FilmBackdrop({ name, poster, position, className, toggleClassNam
   useEffect(() => {
     const net = (navigator as { connection?: Connection }).connection;
     if (net?.saveData || /2g/.test(net?.effectiveType ?? '') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    // Browsers say "3g" for many decent connections far from Europe, so the measured speed (Mbit/s)
-    // decides. The photo stays until enough has arrived, so a sharper file never means a frozen film.
-    const slow = net?.effectiveType === '3g' && (net.downlink ?? 0) < 1.5;
+    // No smaller version for slow connections: the photo stays until enough of the film has arrived.
     // "phone" is cut to the part a phone shows (71% of the width, at each page's object-position).
-    const version = slow ? '480' : window.innerWidth <= 480 ? 'phone' : '1080';
+    const version = window.innerWidth <= 480 ? 'phone' : '1080';
     const start = () => setSrc(`/video/${name}-${version}.mp4`);
     // After the page itself has finished loading.
     if (document.readyState === 'complete') start();
@@ -62,6 +60,7 @@ export function FilmBackdrop({ name, poster, position, className, toggleClassNam
             className={cn('absolute inset-0 size-full object-cover', position)}
           />
         )}
+        <div className={cn('film-shade absolute inset-0', shade)} />
       </div>
       {src && <PlayToggle playing={playing} onToggle={toggle} className={toggleClassName} />}
     </>
