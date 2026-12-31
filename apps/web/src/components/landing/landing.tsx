@@ -91,7 +91,7 @@ function Hero() {
     <section className="relative isolate overflow-hidden rounded-2xl bg-night text-white max-sm:-mx-4 max-sm:rounded-none sm:mt-6 md:bg-transparent">
       <FilmBackdrop
         name="hero"
-        poster="/photos/hero-film.webp"
+        poster="/photos/hero-film-hd.webp"
         className="absolute inset-x-0 top-0 -z-20 h-[340px] md:h-full"
         position="object-[78%_35%] md:object-center"
         toggleClassName="absolute top-4 right-4 z-10 md:top-auto md:right-6 md:bottom-6"

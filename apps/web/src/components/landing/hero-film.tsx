@@ -8,6 +8,7 @@ import { PlayToggle } from '../ui/play-toggle';
 interface Connection {
   saveData?: boolean;
   effectiveType?: string;
+  downlink?: number;
 }
 
 /**
@@ -22,9 +23,12 @@ export function FilmBackdrop({ name, poster, position, className, toggleClassNam
   useEffect(() => {
     const net = (navigator as { connection?: Connection }).connection;
     if (net?.saveData || /2g/.test(net?.effectiveType ?? '') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    // Browsers say "3g" for many decent connections far from Europe: those get the light version.
-    const light = window.innerWidth < 768 || net?.effectiveType === '3g';
-    const start = () => setSrc(`/video/${name}-${light ? 480 : 720}.mp4`);
+    // Browsers say "3g" for many decent connections far from Europe, so the measured speed (Mbit/s)
+    // decides. The photo stays until enough has arrived, so a sharper file never means a frozen film.
+    const slow = net?.effectiveType === '3g' && (net.downlink ?? 0) < 1.5;
+    // "phone" is cut to the part a phone shows (71% of the width, at each page's object-position).
+    const version = slow ? '480' : window.innerWidth <= 480 ? 'phone' : '1080';
+    const start = () => setSrc(`/video/${name}-${version}.mp4`);
     // After the page itself has finished loading.
     if (document.readyState === 'complete') start();
     else window.addEventListener('load', start, { once: true });
