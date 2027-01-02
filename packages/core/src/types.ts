@@ -284,17 +284,27 @@ export interface DailyCount {
 }
 
 /** Who signs up, comes back and installs. The ONYX team itself is never counted. */
+export interface Periods {
+  today: number;
+  last7d: number;
+  last30d: number;
+}
+
 export interface PeopleCounts {
-  /** Accounts opened on ONYX. */
-  customers: { total: number; last30d: number };
+  /** Accounts opened on ONYX, by when they were created. `active`: people who came back signed in. */
+  customers: Periods & { total: number; active: Periods };
   /** Accounts opened on ONYX Pro, or that became technicians. `unfinished`: no business listing yet. */
-  technicians: { total: number; last30d: number; unfinished: number };
+  technicians: Periods & { total: number; active: Periods; unfinished: number };
   /** Different people who used either app while signed in. */
-  active: { today: number; last7d: number; last30d: number };
+  active: Periods;
   /** Devices that put the app on their home screen. Uninstalls can't be known. */
   installs: { driver: number; pro: number; last30d: number };
-  /** Sign-ups over the last 14 days. */
-  daily: { date: string; customers: number; technicians: number }[];
+  /** Both websites. A device counts one visit per site and per day, and a view for each page. */
+  traffic: Record<'driver' | 'pro', { visits: Periods; views: Periods }>;
+  /** Sign-ups and visits over the last 14 days. */
+  daily: { date: string; customers: number; technicians: number; visits: { driver: number; pro: number } }[];
+  /** The 8 most recent accounts. */
+  latest: { id: string; name: string; app: 'driver' | 'pro'; unfinished: boolean; createdAt: Timestamp }[];
 }
 
 export interface AdminMetrics {

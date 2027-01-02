@@ -53,17 +53,28 @@ export default function AdminOverviewPage() {
       </header>
 
       <section className="mt-7" aria-labelledby="people">
-        <h2 id="people" className="text-[18px] font-semibold text-ink">
-          {t('admin.people.title')}
-        </h2>
-        <dl className="mt-3 grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 id="people" className="text-[18px] font-semibold text-ink">
+            {t('admin.people.title')}
+          </h2>
+          <Link href="/equipe/audience" className="shrink-0 text-[15px] font-medium text-brand hover:underline">
+            {t('admin.people.details')}
+          </Link>
+        </div>
+        <dl className="mt-3 grid grid-cols-2 gap-4 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:grid-rows-2">
           <Figure label={t('admin.people.customers')} value={fmt.number(people.customers.total)} context={tp('admin.people.new30', people.customers.last30d)} />
           <Figure
             label={t('admin.people.technicians')}
             value={fmt.number(people.technicians.total)}
             context={people.technicians.unfinished > 0 ? tp('admin.people.unfinished', people.technicians.unfinished) : tp('admin.people.new30', people.technicians.last30d)}
           />
-          <Figure label={t('admin.people.active')} value={fmt.number(people.active.today)} context={t('admin.last7', { count: people.active.last7d })} />
+          <Figure label={t('admin.people.customersActive')} value={fmt.number(people.customers.active.today)} context={t('admin.last7', { count: people.customers.active.last7d })} />
+          <Figure label={t('admin.people.techniciansActive')} value={fmt.number(people.technicians.active.today)} context={t('admin.last7', { count: people.technicians.active.last7d })} />
+          <Figure
+            label={t('admin.people.visitsToday')}
+            value={fmt.number(people.traffic.driver.visits.today + people.traffic.pro.visits.today)}
+            context={t('admin.people.installsByApp', { driver: people.traffic.driver.visits.today, pro: people.traffic.pro.visits.today })}
+          />
           <Figure
             label={t('admin.people.installs')}
             value={fmt.number(people.installs.driver + people.installs.pro)}

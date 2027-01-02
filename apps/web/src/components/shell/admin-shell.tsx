@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { notFound, usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Banknote, ChartColumn, ClipboardList, LayoutDashboard, LogOut, Search, ShieldCheck, Users } from 'lucide-react';
+import { ArrowUpRight, Banknote, ChartNoAxesCombined, ChartColumn, ClipboardList, LayoutDashboard, LogOut, Search, ShieldCheck, Users } from 'lucide-react';
 import { isTeamAdmin } from '@onyx/core';
 import { useI18n } from '@/lib/i18n';
 import { useBackend } from '@/lib/backend';
@@ -19,6 +19,8 @@ import { DemoBadge, LanguageToggle, SkipLink } from './common';
 
 const NAV = [
   { href: '/equipe', key: 'nav.adminOverview', short: 'nav.home', icon: LayoutDashboard, match: (p: string) => p === '/equipe' },
+  // On phones, the overview leads to it: the tab bar is full.
+  { href: '/equipe/audience', key: 'nav.adminAudience', short: 'nav.adminAudience', icon: ChartNoAxesCombined, match: (p: string) => p.startsWith('/equipe/audience'), railOnly: true },
   { href: '/equipe/technicians', key: 'nav.adminTechnicians', short: 'nav.adminTechnicians', icon: Users, match: (p: string) => p.startsWith('/equipe/technicians') },
   { href: '/equipe/requests', key: 'nav.adminRequests', short: 'nav.adminRequests', icon: ClipboardList, match: (p: string) => p.startsWith('/equipe/requests') },
   { href: '/equipe/payments', key: 'nav.adminPayments', short: 'nav.adminPayments', icon: Banknote, match: (p: string) => p.startsWith('/equipe/payments'), adminsOnly: true },
@@ -139,7 +141,7 @@ function Workspace({ children }: { children: ReactNode }) {
         </main>
         <nav aria-label={t('nav.mainNav')} className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-safe lg:hidden">
           <ul className="mx-auto grid h-16 max-w-xl auto-cols-fr grid-flow-col">
-            {items.map(({ href, short, icon: Icon, match }) => {
+            {items.filter((item) => !('railOnly' in item)).map(({ href, short, icon: Icon, match }) => {
               const active = match(pathname);
               return (
                 <li key={href} className="min-w-0">

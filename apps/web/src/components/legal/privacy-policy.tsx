@@ -105,8 +105,8 @@ export function PrivacyPolicy() {
               </>,
               <>
                 <strong className="text-ink">To count our users:</strong> which app you signed up on (ONYX or ONYX Pro)
-                and the days you open it while signed in, kept for 90 days. If you install the app, a random number
-                counts the installation, without saying whose it is.
+                and the days you open it while signed in, kept for 90 days. We also count the visits and pages opened
+                each day, and the installations of the app, without recording whose they are.
               </>,
               <>
                 <strong className="text-ink">On your phone only:</strong> the technician list saved for offline use, your
@@ -288,7 +288,7 @@ export function PrivacyPolicy() {
             <>
               <strong className="text-ink">{p('Pour compter nos utilisateurs :')}</strong>{' '}
               {p(
-                'l’application sur laquelle vous vous êtes inscrit (ONYX ou ONYX Pro) et les jours où vous l’ouvrez en étant connecté, conservés 90 jours. Si vous installez l’application, un numéro tiré au hasard compte l’installation, sans dire à qui elle appartient.',
+                'l’application sur laquelle vous vous êtes inscrit (ONYX ou ONYX Pro) et les jours où vous l’ouvrez en étant connecté, conservés 90 jours. Nous comptons aussi les visites et les pages ouvertes chaque jour, ainsi que les installations de l’application, sans noter de qui il s’agit.',
               )}
             </>,
             <>

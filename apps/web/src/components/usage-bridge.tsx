@@ -11,17 +11,28 @@ import { useSession } from '@/lib/session';
 import { readJSON, writeJSON } from '@/lib/storage';
 
 /**
- * Tells the dashboard that someone used the app today, and that this device installed it: once
- * each, never what they did. A failed call is simply tried again next time the app opens.
+ * What the team's dashboard counts: pages opened (two daily totals, for everyone), people who used
+ * the app today while signed in, and devices that installed it. Never who read what. A failed call
+ * is simply tried again next time the app opens.
  */
 export function UsageBridge() {
   const backend = useBackend();
   const served = useServedApp();
   const pathname = usePathname();
-  const { session } = useSession();
+  const { status, session } = useSession();
   const installed = useOnHomeScreen();
   const userId = session?.userId ?? null;
   const app = served === 'pro' || (!config.proUrl && pathname.startsWith('/pro')) ? 'pro' : 'driver';
+
+  // The team's own visits would drown everyone else's.
+  const counted = !isDemo && status !== 'loading' && session?.profile.role !== 'admin' && !pathname.startsWith('/auth/');
+  useEffect(() => {
+    if (!counted || navigator.webdriver) return;
+    const today = `${app}:${doualaDate(new Date())}`;
+    const first = readJSON<string>(STORAGE_KEYS.seen) !== today;
+    writeJSON(STORAGE_KEYS.seen, today);
+    void fetch('/api/v1/visit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app, first }), keepalive: true }).catch(() => {});
+  }, [counted, app, pathname]);
 
   useEffect(() => {
     if (isDemo || !backend || !userId) return;

@@ -596,6 +596,18 @@ async function main() {
   await expectError(fromOnyx, 'select * from public.app_visits', [], /permission denied/, 'or anybody’s visits');
   await expectError(null, 'select * from public.app_installs', [], /permission denied/, 'or the installs');
   await expectError(fromPro, "update public.profiles set signup_app = 'driver' where id = $1", [fromPro], /permission denied/, 'nobody can change the app they signed up on');
+  counts = await people();
+  ok(counts.customers.active.today === start.customers.active.today + 1 && counts.technicians.active.today === start.technicians.active.today + 1, 'sign-ins are split between customers and technicians');
+  ok(counts.customers.today === start.customers.today + 1 && counts.technicians.today === start.technicians.today + 1, 'and so are the accounts created today');
+  ok(counts.latest.length > 1 && counts.latest.some((p: Row) => p.id === fromPro && p.app === 'pro' && p.unfinished) && !counts.latest.some((p: Row) => p.id === adminUser), 'the latest sign-ups are listed, without the team');
+  ok(counts.traffic.driver.visits.last30d === 0 && counts.traffic.pro.views.today === 0, 'no traffic reads as zero');
+  for (const [app, first] of [['driver', true], ['driver', false], ['driver', false], ['pro', true]]) await asService('select public.record_view($1, $2)', [app, first]);
+  await db.query("insert into public.site_traffic (app, day, visits, views) values ('driver', (now() at time zone 'Africa/Douala')::date - 10, 5, 9)");
+  counts = await people();
+  ok(counts.traffic.driver.visits.today === 1 && counts.traffic.driver.views.today === 3 && counts.traffic.pro.visits.today === 1, 'a device counts one visit a day, and every page it opens');
+  ok(counts.traffic.driver.visits.last7d === 1 && counts.traffic.driver.visits.last30d === 6 && counts.daily[3].visits.driver === 5, 'traffic adds up over the periods');
+  await expectError(null, "select public.record_view('driver', true)", [], /permission denied/, 'only the website’s server can count a visit');
+  await expectError(fromOnyx, 'select * from public.site_traffic', [], /permission denied/, 'and only the team sees the traffic');
   await as(fromPro, 'select public.delete_my_account()');
   ok((await db.query<Row>('select count(*)::int as n from public.app_visits where user_id = $1', [fromPro])).rows[0]!.n === 0, 'deleting an account deletes its visits');
 

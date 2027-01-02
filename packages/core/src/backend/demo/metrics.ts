@@ -1,7 +1,7 @@
 import { ISSUE_CATEGORIES } from '../../constants';
 import { isActive } from '../../domain/status';
 import { doualaDate, minutesBetween } from '../../domain/time';
-import type { AdminMetrics, DailyCount, PeopleCounts, ProStats, TechnicianPerformance, TechnicianPrivate } from '../../types';
+import type { AdminMetrics, DailyCount, PeopleCounts, Periods, ProStats, TechnicianPerformance, TechnicianPrivate } from '../../types';
 import type { DemoDb } from './store';
 
 const DAY = 86_400_000;
@@ -10,20 +10,32 @@ const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.le
 
 /** Same definitions as `public.admin_people()` in SQL, with sample visits and installs. */
 function countPeople(db: DemoDb, now: Date): PeopleCounts {
-  const recent = (p: { createdAt: string }) => new Date(p.createdAt).getTime() >= now.getTime() - 30 * DAY;
+  const within = (p: { createdAt: string }, days: number) => doualaDate(p.createdAt) > doualaDate(new Date(now.getTime() - days * DAY));
+  const created = (list: { createdAt: string }[]): Periods => ({
+    today: list.filter((p) => within(p, 1)).length,
+    last7d: list.filter((p) => within(p, 7)).length,
+    last30d: list.filter((p) => within(p, 30)).length,
+  });
+  const sample = (n: number): Periods => ({ today: n, last7d: n * 5, last30d: n * 18 });
+  const back = (n: number): Periods => ({ today: Math.ceil(n / 3), last7d: Math.ceil(n / 1.5), last30d: n });
   const customers = db.profiles.filter((p) => p.role === 'driver');
   const technicians = db.profiles.filter((p) => p.role === 'technician');
   const people = customers.length + technicians.length;
   const on = (list: { createdAt: string }[], date: string) => list.filter((p) => doualaDate(p.createdAt) === date).length;
   return {
-    customers: { total: customers.length, last30d: customers.filter(recent).length },
-    technicians: { total: technicians.length, last30d: technicians.filter(recent).length, unfinished: 0 },
-    active: { today: Math.ceil(people / 3), last7d: Math.ceil(people / 1.5), last30d: people },
+    customers: { total: customers.length, ...created(customers), active: back(customers.length) },
+    technicians: { total: technicians.length, ...created(technicians), active: back(technicians.length), unfinished: 0 },
+    active: back(people),
     installs: { driver: Math.ceil(customers.length / 2), pro: technicians.length, last30d: Math.ceil(customers.length / 4) },
+    traffic: { driver: { visits: sample(42), views: sample(118) }, pro: { visits: sample(9), views: sample(31) } },
     daily: Array.from({ length: 14 }, (_, i) => {
       const date = doualaDate(new Date(now.getTime() - (13 - i) * DAY));
-      return { date, customers: on(customers, date), technicians: on(technicians, date) };
+      return { date, customers: on(customers, date), technicians: on(technicians, date), visits: { driver: 24 + ((i * 17) % 23), pro: 4 + ((i * 5) % 7) } };
     }),
+    latest: [...customers, ...technicians]
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 8)
+      .map((p) => ({ id: p.id, name: p.fullName, app: p.role === 'technician' ? ('pro' as const) : ('driver' as const), unfinished: false, createdAt: p.createdAt })),
   };
 }
 
