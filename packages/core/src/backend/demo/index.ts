@@ -1023,6 +1023,12 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
       async forgetDevice() {},
     },
 
+    // The demo has no visitors to count: its dashboard shows sample figures.
+    usage: {
+      async visit() {},
+      async installed() {},
+    },
+
     admin: {
       async metrics() {
         const me = requireAdmin();

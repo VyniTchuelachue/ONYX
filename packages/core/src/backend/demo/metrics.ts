@@ -1,12 +1,31 @@
 import { ISSUE_CATEGORIES } from '../../constants';
 import { isActive } from '../../domain/status';
 import { doualaDate, minutesBetween } from '../../domain/time';
-import type { AdminMetrics, DailyCount, ProStats, TechnicianPerformance, TechnicianPrivate } from '../../types';
+import type { AdminMetrics, DailyCount, PeopleCounts, ProStats, TechnicianPerformance, TechnicianPrivate } from '../../types';
 import type { DemoDb } from './store';
 
 const DAY = 86_400_000;
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+
+/** Same definitions as `public.admin_people()` in SQL, with sample visits and installs. */
+function countPeople(db: DemoDb, now: Date): PeopleCounts {
+  const recent = (p: { createdAt: string }) => new Date(p.createdAt).getTime() >= now.getTime() - 30 * DAY;
+  const customers = db.profiles.filter((p) => p.role === 'driver');
+  const technicians = db.profiles.filter((p) => p.role === 'technician');
+  const people = customers.length + technicians.length;
+  const on = (list: { createdAt: string }[], date: string) => list.filter((p) => doualaDate(p.createdAt) === date).length;
+  return {
+    customers: { total: customers.length, last30d: customers.filter(recent).length },
+    technicians: { total: technicians.length, last30d: technicians.filter(recent).length, unfinished: 0 },
+    active: { today: Math.ceil(people / 3), last7d: Math.ceil(people / 1.5), last30d: people },
+    installs: { driver: Math.ceil(customers.length / 2), pro: technicians.length, last30d: Math.ceil(customers.length / 4) },
+    daily: Array.from({ length: 14 }, (_, i) => {
+      const date = doualaDate(new Date(now.getTime() - (13 - i) * DAY));
+      return { date, customers: on(customers, date), technicians: on(technicians, date) };
+    }),
+  };
+}
 
 /** Same definitions as `public.admin_metrics()` in SQL. */
 export function computeAdminMetrics(db: DemoDb, now: Date = new Date()): AdminMetrics {
@@ -70,6 +89,7 @@ export function computeAdminMetrics(db: DemoDb, now: Date = new Date()): AdminMe
       availableNow: db.technicians.filter((t) => t.verificationStatus === 'verified' && t.availability === 'available').length,
     },
     daily,
+    people: countPeople(db, now),
     byCategory,
   };
 }

@@ -12,6 +12,7 @@ import { BackendProvider } from '@/lib/backend';
 import { SessionProvider } from '@/lib/session';
 import { LocationProvider } from '@/lib/location';
 import { AlertsBridge } from '@/components/alerts/alerts-bridge';
+import { UsageBridge } from '@/components/usage-bridge';
 // Registers the "add to home screen" listener early, before the event fires.
 import '@/lib/install-prompt';
 
@@ -69,6 +70,7 @@ export function Providers({ initialLocale, app, children }: { initialLocale: Loc
               />
               <ServiceWorkerRegistration />
               <AlertsBridge />
+              <UsageBridge />
             </LocationProvider>
           </SessionProvider>
         </BackendProvider>

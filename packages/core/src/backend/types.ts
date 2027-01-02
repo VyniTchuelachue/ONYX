@@ -69,6 +69,7 @@ export interface OnyxBackend {
   pro: ProPort;
   admin: AdminPort;
   notifications: NotificationsPort;
+  usage: UsagePort;
   /** Stop timers/subscriptions (tests, hot reload). */
   dispose(): void;
 }
@@ -246,6 +247,17 @@ export interface NotificationsPort {
   saveDevice(device: PushDevice, options: { locale: Locale; userAgent?: string | null }): Promise<void>;
   /** Stop alerts on this device, e.g. before signing out. */
   forgetDevice(endpoint: string): Promise<void>;
+}
+
+/** The two apps: ONYX for drivers, ONYX Pro for technicians. */
+export type UsedApp = 'driver' | 'pro';
+
+/** What the dashboard counts people with. Nothing here says what they did. */
+export interface UsagePort {
+  /** The signed-in person used this app today. The first visit also settles which app they signed up on. */
+  visit(app: UsedApp): Promise<void>;
+  /** This device has the app on its home screen. `device`: a random number, tied to nobody. */
+  installed(app: UsedApp, device: string): Promise<void>;
 }
 
 export interface AdminTechnicianDetail {

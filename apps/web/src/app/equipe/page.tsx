@@ -27,6 +27,7 @@ export default function AdminOverviewPage() {
   const m = metrics.data;
   if (!m) return <PageSkeleton />;
 
+  const { people } = m;
   const lang = locale === 'fr' ? 'fr-FR' : 'en-GB';
   const day = (date: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang, { ...options, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
   const today = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(m.generatedAt));
@@ -51,6 +52,26 @@ export default function AdminOverviewPage() {
         <p className="mt-1.5 text-[16px] text-ink-2 first-letter:uppercase">{today}</p>
       </header>
 
+      <section className="mt-7" aria-labelledby="people">
+        <h2 id="people" className="text-[18px] font-semibold text-ink">
+          {t('admin.people.title')}
+        </h2>
+        <dl className="mt-3 grid grid-cols-2 gap-4 xl:grid-cols-4">
+          <Figure label={t('admin.people.customers')} value={fmt.number(people.customers.total)} context={tp('admin.people.new30', people.customers.last30d)} />
+          <Figure
+            label={t('admin.people.technicians')}
+            value={fmt.number(people.technicians.total)}
+            context={people.technicians.unfinished > 0 ? tp('admin.people.unfinished', people.technicians.unfinished) : tp('admin.people.new30', people.technicians.last30d)}
+          />
+          <Figure label={t('admin.people.active')} value={fmt.number(people.active.today)} context={t('admin.last7', { count: people.active.last7d })} />
+          <Figure
+            label={t('admin.people.installs')}
+            value={fmt.number(people.installs.driver + people.installs.pro)}
+            context={t('admin.people.installsByApp', { driver: people.installs.driver, pro: people.installs.pro })}
+          />
+        </dl>
+      </section>
+
       <section className="mt-7" aria-labelledby="todo">
         <h2 id="todo" className="text-[18px] font-semibold text-ink">
           {t('admin.todo.title')}
@@ -74,7 +95,7 @@ export default function AdminOverviewPage() {
           <section className="price-glow flex flex-col justify-between rounded-2xl p-6 text-white xl:col-span-4">
             <div>
               <p className="text-[15px] text-white/85">{t('admin.kpis.gmv')}</p>
-              <p className="tabular font-display mt-1 text-[36px] leading-none whitespace-nowrap sm:text-[40px]">{fmt.money(m.revenue.gmv30d)}</p>
+              <p className="tabular font-display mt-1 text-[36px] leading-none whitespace-nowrap sm:text-[40px] xl:text-[32px] 2xl:text-[40px]">{fmt.money(m.revenue.gmv30d)}</p>
               <p className="mt-2 text-[14px] text-white/80">{t('admin.period30')}</p>
             </div>
             <dl className="tabular mt-10 space-y-3 border-t border-white/20 pt-4 text-[15px]">
@@ -108,6 +129,30 @@ export default function AdminOverviewPage() {
           />
         </Card>
       </div>
+
+      <Card title={t('admin.people.chart')} className="mt-4">
+        <StackedColumns
+          caption={t('admin.people.chart')}
+          legend={[
+            { label: t('admin.people.onOnyx'), color: CHART.accent },
+            { label: t('admin.people.onPro'), color: CHART.second },
+          ]}
+          tableHeaders={[t('admin.columns.date'), t('admin.people.onOnyx'), t('admin.people.onPro')]}
+          data={people.daily.map((d) => ({
+            key: d.date,
+            label: day(d.date, { day: 'numeric' }),
+            title: day(d.date, { weekday: 'long', day: 'numeric', month: 'long' }),
+            segments: [
+              { value: d.customers, color: CHART.accent },
+              { value: d.technicians, color: CHART.second },
+            ],
+            details: [
+              { label: t('admin.people.onOnyx'), value: fmt.number(d.customers), color: CHART.accent },
+              { label: t('admin.people.onPro'), value: fmt.number(d.technicians), color: CHART.second },
+            ],
+          }))}
+        />
+      </Card>
 
       <dl className="mt-4 grid grid-cols-2 gap-4 xl:grid-cols-4">
         <Figure label={t('admin.kpis.requestsToday')} value={fmt.number(m.requests.today)} context={t('admin.last7', { count: m.requests.last7d })} />

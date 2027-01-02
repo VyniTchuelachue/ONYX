@@ -283,6 +283,20 @@ export interface DailyCount {
   cancelled: number;
 }
 
+/** Who signs up, comes back and installs. The ONYX team itself is never counted. */
+export interface PeopleCounts {
+  /** Accounts opened on ONYX. */
+  customers: { total: number; last30d: number };
+  /** Accounts opened on ONYX Pro, or that became technicians. `unfinished`: no business listing yet. */
+  technicians: { total: number; last30d: number; unfinished: number };
+  /** Different people who used either app while signed in. */
+  active: { today: number; last7d: number; last30d: number };
+  /** Devices that put the app on their home screen. Uninstalls can't be known. */
+  installs: { driver: number; pro: number; last30d: number };
+  /** Sign-ups over the last 14 days. */
+  daily: { date: string; customers: number; technicians: number }[];
+}
+
 export interface AdminMetrics {
   generatedAt: Timestamp;
   requests: {
@@ -317,6 +331,7 @@ export interface AdminMetrics {
     availableNow: number;
   };
   daily: DailyCount[];
+  people: PeopleCounts;
   byCategory: { category: IssueCategory; count: number }[];
 }
 

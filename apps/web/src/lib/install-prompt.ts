@@ -8,6 +8,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 let deferred: BeforeInstallPromptEvent | null = null;
+let justInstalled = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
@@ -19,6 +20,7 @@ if (typeof window !== 'undefined') {
   });
   window.addEventListener('appinstalled', () => {
     deferred = null;
+    justInstalled = true;
     emit();
   });
 }
@@ -32,6 +34,11 @@ function subscribe(listener: () => void) {
     media.removeEventListener('change', listener);
   };
 }
+
+/** On this device's home screen: installed a moment ago, or opened from there (the only sign on iPhone). */
+const onHomeScreen = () =>
+  justInstalled || window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+export const useOnHomeScreen = () => useSyncExternalStore(subscribe, onHomeScreen, () => false);
 
 /** "Add to home screen" where the browser supports it (Android Chrome, desktop Chrome/Edge). */
 export function useInstallPrompt() {

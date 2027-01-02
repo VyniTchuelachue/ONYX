@@ -104,6 +104,11 @@ export function PrivacyPolicy() {
                 us to send them, your language and the type of device.
               </>,
               <>
+                <strong className="text-ink">To count our users:</strong> which app you signed up on (ONYX or ONYX Pro)
+                and the days you open it while signed in, kept for 90 days. If you install the app, a random number
+                counts the installation, without saying whose it is.
+              </>,
+              <>
                 <strong className="text-ink">On your phone only:</strong> the technician list saved for offline use, your
                 favourites, your last known position, your drafts and your conversation with the assistant stay on your
                 device and are not sent to us.
@@ -279,6 +284,12 @@ export function PrivacyPolicy() {
             <>
               <strong className="text-ink">{p('Les alertes, si vous les activez :')}</strong>{' '}
               {p('une adresse technique fournie par votre navigateur pour vous les envoyer, votre langue et le type d’appareil.')}
+            </>,
+            <>
+              <strong className="text-ink">{p('Pour compter nos utilisateurs :')}</strong>{' '}
+              {p(
+                'l’application sur laquelle vous vous êtes inscrit (ONYX ou ONYX Pro) et les jours où vous l’ouvrez en étant connecté, conservés 90 jours. Si vous installez l’application, un numéro tiré au hasard compte l’installation, sans dire à qui elle appartient.',
+              )}
             </>,
             <>
               <strong className="text-ink">{p('Sur votre téléphone seulement :')}</strong>{' '}

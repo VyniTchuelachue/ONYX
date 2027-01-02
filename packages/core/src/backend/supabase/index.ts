@@ -705,6 +705,15 @@ export function createSupabaseBackend(sb: SupabaseClient, opts: SupabaseBackendO
       },
     },
 
+    usage: {
+      async visit(app) {
+        await run(sb.rpc('record_visit', { p_app: app }));
+      },
+      async installed(app, device) {
+        await run(sb.rpc('record_install', { p_device: device, p_app: app }));
+      },
+    },
+
     admin: {
       async metrics() {
         return (await run(sb.rpc('admin_metrics'))) as AdminMetrics;

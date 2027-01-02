@@ -13,6 +13,8 @@ import { cn } from '@/lib/utils';
 export const CHART = {
   accent: '#007a5e',
   muted: '#869890',
+  /** Second group beside the green, when both matter equally (checked for colour blindness and contrast). */
+  second: '#cf7a10',
   grid: '#e8edea',
 } as const;
 

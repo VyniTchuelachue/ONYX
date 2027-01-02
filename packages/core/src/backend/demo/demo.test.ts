@@ -96,6 +96,8 @@ describe('demo backend', () => {
     await backend.auth.demo!.signInAs('admin');
     const metrics = await backend.admin.metrics();
     assert.equal(metrics.daily.length, 14);
+    assert.equal(metrics.people.daily.length, 14);
+    assert.ok(metrics.people.customers.total > 0 && metrics.people.technicians.total > 0);
     assert.ok(metrics.requests.last30d > 50);
     const pending = await backend.admin.technicians('pending');
     assert.equal(pending.length, 2);
