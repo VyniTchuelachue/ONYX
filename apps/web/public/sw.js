@@ -130,7 +130,9 @@ async function networkFirst(req) {
   const cache = await caches.open(PAGES);
   try {
     const res = await fetchWithTimeout(req, 8000);
-    if (res.ok && !res.headers.has('X-Onyx-Private')) cache.put(req, res.clone());
+    // Never the return from Google: its address carries the sign-in token.
+    const keep = !res.headers.has('X-Onyx-Private') && new URL(req.url).pathname !== '/auth/google';
+    if (res.ok && keep) cache.put(req, res.clone());
     return res;
   } catch {
     const saved = await cache.match(req, { ignoreSearch: true });

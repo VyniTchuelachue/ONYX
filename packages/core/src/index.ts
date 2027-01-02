@@ -18,6 +18,7 @@ export * from './backend/storage';
 export * from './domain/availability';
 export * from './domain/codes';
 export * from './domain/geo';
+export * from './domain/google-sign-in';
 export * from './domain/market';
 export * from './domain/money';
 export * from './domain/phone';

@@ -2,13 +2,11 @@
 
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState, useSyncExternalStore } from 'react';
-import { CircleAlert } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { useBackend } from '@/lib/backend';
 import { safeNext, useEnter } from '@/lib/redirects';
-import { ButtonLink } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { SignInFailed, SigningIn } from '@/components/auth/sign-in-return';
 
 /**
  * Where Google and the links in emails bring people back. supabase-js reads the session from
@@ -78,32 +76,16 @@ function Callback() {
 
   if (returnError || status === 'signed-out') {
     return (
-      <div className="pt-6 text-center">
-        <span className="mx-auto grid size-14 place-items-center rounded-full border border-line bg-surface-1 text-danger-soft">
-          <CircleAlert className="size-6" aria-hidden="true" />
-        </span>
-        <p role="alert" className="mx-auto mt-5 max-w-sm text-[16px] leading-relaxed text-ink-2">
-          {returnError
-            ? // Only an expired or used email link is the person's to fix; anything else (Google, the server) is not.
-              t(returnError.code === 'otp_expired' ? 'auth.callbackFailed' : 'auth.signInFailed')
-            : profileMissing
-              ? t('auth.profileMissing')
-              : t('auth.callbackFailed')}
-        </p>
-        {returnError && (
-          <p className="mx-auto mt-3 max-w-sm break-words text-[13px] text-ink-3">{t('auth.errorDetail', { detail: returnError.detail })}</p>
-        )}
-        <ButtonLink href={`/auth/sign-in${next ? `?next=${encodeURIComponent(next)}` : ''}`} size="lg" className="mt-6">
-          {t('auth.backToSignIn')}
-        </ButtonLink>
-      </div>
+      <SignInFailed next={next} detail={returnError?.detail}>
+        {returnError
+          ? // Only an expired or used email link is the person's to fix; anything else (Google, the server) is not.
+            t(returnError.code === 'otp_expired' ? 'auth.callbackFailed' : 'auth.signInFailed')
+          : profileMissing
+            ? t('auth.profileMissing')
+            : t('auth.callbackFailed')}
+      </SignInFailed>
     );
   }
 
-  return (
-    <div role="status" className="flex flex-col items-center pt-20 text-center">
-      <Spinner className="size-7 text-brand" />
-      <p className="mt-4 text-[16px] text-ink-2">{t('auth.signingYouIn')}</p>
-    </div>
-  );
+  return <SigningIn />;
 }

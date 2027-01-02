@@ -6,6 +6,7 @@ import { useI18n } from '@/lib/i18n';
 import { useBackend } from '@/lib/backend';
 import { errorMessage } from '@/lib/errors';
 import { isDemo } from '@/lib/config';
+import { leaveForGoogle } from '@/lib/google';
 import { Spinner } from '../ui/spinner';
 import { cn } from '@/lib/utils';
 
@@ -39,8 +40,8 @@ export function GoogleButton({ redirectPath, className }: { redirectPath?: strin
         if (!backend) return;
         setBusy(true);
         try {
-          // The page now leaves for Google; it comes back to /auth/sign-in.
-          await backend.auth.signInWithProvider('google', { redirectPath });
+          // The page now leaves for Google; it comes back to /auth/google, or to /auth/callback through Supabase.
+          if (!(await leaveForGoogle(redirectPath))) await backend.auth.signInWithProvider('google', { redirectPath });
         } catch (e) {
           toast.error(errorMessage(t, e));
           setBusy(false);

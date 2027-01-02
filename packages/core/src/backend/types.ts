@@ -94,6 +94,11 @@ export interface AuthPort {
    * comes back to `/auth/sign-in` (then `redirectPath`, if given). Creates the account the first time.
    */
   signInWithProvider(provider: 'google', options?: { redirectPath?: string }): Promise<void>;
+  /**
+   * Ends a Google sign-in started from ONYX's own address (domain/google-sign-in.ts): `token` is the
+   * ID token Google sent back, `nonce` the value kept on this device. Creates the account the first time.
+   */
+  signInWithGoogleToken(token: string, nonce: string): Promise<Session>;
   /** `redirectPath`: where the confirmation link should land, e.g. `/pro/onboarding`. */
   signUp(input: SignUpInput, options?: { redirectPath?: string }): Promise<{ session: Session | null; needsEmailConfirmation: boolean }>;
   /**

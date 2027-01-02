@@ -157,6 +157,26 @@ describe('supabase adapter: accounts', () => {
     });
   });
 
+  it('hands Google\'s token and its nonce to Supabase, then signs the person in', async () => {
+    let sent: unknown;
+    const profile = { id: 'user-7', role: 'driver', full_name: 'Awa Ngo', email: 'awa@example.com', phone: null, locale: 'fr', default_vehicle: null, created_at: '2026-10-15T08:00:00.000Z' };
+    const client = {
+      auth: {
+        signInWithIdToken: async (args: { token: string }) => {
+          sent = args;
+          if (args.token === 'forged') return { data: { user: null, session: null }, error: { status: 400, message: 'Bad ID token' } };
+          return { data: { user: { id: 'user-7', email: 'awa@example.com' }, session: {} }, error: null };
+        },
+      },
+      from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: profile, error: null }) }) }) }),
+    } as unknown as SupabaseClient;
+    const { auth } = createSupabaseBackend(client);
+    const session = await auth.signInWithGoogleToken('aaa.bbb.ccc', 'nonce-1');
+    assert.deepEqual(sent, { provider: 'google', token: 'aaa.bbb.ccc', nonce: 'nonce-1' });
+    assert.equal(session.profile.fullName, 'Awa Ngo');
+    await assert.rejects(auth.signInWithGoogleToken('forged', 'nonce-1'), isBackendError);
+  });
+
   it('checks the emailed sign-up code, then signs the person in', async () => {
     let checked: unknown;
     const profile = { id: 'user-9', role: 'driver', full_name: 'Awa Ngo', email: 'awa@example.com', phone: null, locale: 'fr', default_vehicle: null, created_at: '2026-10-15T08:00:00.000Z' };

@@ -21,6 +21,12 @@ export const config = {
   authSiteUrl:
     process.env.NEXT_PUBLIC_SITE_URL ||
     (process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL}` : null),
+  /**
+   * Google client of the "Continue with Google" button. Set, Google sends people straight back to
+   * ONYX's own address (/auth/google) and its screen names ONYX. Unset, the sign-in goes through
+   * Supabase's address. Not a secret.
+   */
+  googleClientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || null,
   /** Where people can write about their data or their account (privacy policy, account deletion). */
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || null,
   /** Web Push public key (VAPID). Alerts stay off until it is set. */

@@ -11,7 +11,7 @@ import { config } from '@/lib/config';
  * collected or who sees it, update this page and its date. The statements here match
  * the database rules (supabase/migrations) and the account deletion function.
  */
-const UPDATED: Record<Locale, string> = { fr: '30 décembre 2026', en: 'December 30, 2026' };
+const UPDATED: Record<Locale, string> = { fr: '2 janvier 2027', en: 'January 2, 2027' };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -32,6 +32,7 @@ function List({ items }: { items: ReactNode[] }) {
   );
 }
 
+const GOOGLE_POLICY = 'https://developers.google.com/terms/api-services-user-data-policy';
 const linkClass = 'font-medium text-brand underline-offset-4 hover:underline';
 
 export function PrivacyPolicy() {
@@ -111,6 +112,22 @@ export function PrivacyPolicy() {
           />
         </Section>
 
+        <Section title="If you sign in with Google">
+          <p>
+            “Continue with Google” is optional. Google then gives us your name, your email address, the link to your
+            profile picture and a number that identifies your Google account. We use them only to create your ONYX account,
+            sign you in and name you to the people you deal with, as explained under “Who sees what”. We never see your Google password, and we have no access to your emails, contacts or files.
+          </p>
+          <p>
+            We do not sell this information or use it for advertising. It is erased when you delete your ONYX account. You can also remove ONYX&apos;s access at any time in your
+            Google account settings. ONYX follows the{' '}
+            <a href={GOOGLE_POLICY} className={linkClass}>
+              Google API Services User Data Policy
+            </a>
+            , including its Limited Use requirements.
+          </p>
+        </Section>
+
         <Section title="Why we use it">
           <List
             items={[
@@ -159,6 +176,7 @@ export function PrivacyPolicy() {
           <List
             items={[
               'Supabase: database, accounts and document storage.',
+              'Google: only if you choose “Continue with Google”, to confirm who you are.',
               'Vercel: hosting of the app.',
               'Anthropic (Claude): when the smart assistant is on, your messages are sent to it to write the answer. Otherwise the built-in guide answers without sending anything to anyone.',
               'Your browser or phone: voice dictation uses your device’s speech recognition service (for example Google on Android), and alerts go through your browser’s notification service (Google, Apple or Mozilla).',
@@ -272,6 +290,23 @@ export function PrivacyPolicy() {
         />
       </Section>
 
+      <Section title="Si vous vous connectez avec Google">
+        <p>
+          {p(
+            '« Continuer avec Google » est facultatif. Google nous transmet alors votre nom, votre adresse e-mail, le lien vers votre photo de profil et un numéro qui identifie votre compte Google. Nous les utilisons uniquement pour créer votre compte ONYX, vous connecter et vous nommer auprès des personnes avec qui vous traitez, comme expliqué dans « Qui voit quoi ». Nous ne voyons jamais votre mot de passe Google et n’avons accès ni à vos e-mails, ni à vos contacts, ni à vos fichiers.',
+          )}
+        </p>
+        <p>
+          {p(
+            'Nous ne vendons pas ces informations et ne les utilisons pas pour de la publicité. Elles sont effacées quand vous supprimez votre compte ONYX. Vous pouvez aussi retirer l’accès d’ONYX à tout moment dans les réglages de votre compte Google. ONYX respecte les',
+          )}{' '}
+          <a href={GOOGLE_POLICY} className={linkClass}>
+            {p('règles de Google sur les données utilisateur des services d’API')}
+          </a>
+          {p(', y compris leurs exigences d’utilisation limitée.')}
+        </p>
+      </Section>
+
       <Section title="Pourquoi nous les utilisons">
         <List
           items={[
@@ -325,6 +360,7 @@ export function PrivacyPolicy() {
         <List
           items={[
             p('Supabase : base de données, comptes et stockage des documents.'),
+            p('Google : seulement si vous choisissez « Continuer avec Google », pour confirmer votre identité.'),
             p('Vercel : hébergement de l’application.'),
             p(
               'Anthropic (Claude) : quand l’assistant intelligent est activé, vos messages lui sont envoyés pour rédiger la réponse. Sinon, le guide intégré répond sans rien envoyer à personne.',

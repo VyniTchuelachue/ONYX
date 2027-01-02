@@ -32,5 +32,7 @@ export const STORAGE_KEYS = {
   /** Account that turned on phone alerts on this device. */
   alerts: 'onyx.alerts.v1',
   locale: 'onyx.locale',
+  /** The Google sign-in under way, while the person is on Google's page. */
+  googleAttempt: 'onyx.google-attempt.v1',
   demoDb: 'onyx.demo-db.v4',
 } as const;

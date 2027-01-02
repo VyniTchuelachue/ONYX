@@ -339,6 +339,9 @@ export async function createDemoBackend(opts: DemoBackendOptions): Promise<OnyxB
         // No Google in the demo: the screens only offer it with Supabase.
         throw new BackendError('forbidden', 'Not available in demo mode');
       },
+      async signInWithGoogleToken() {
+        throw new BackendError('forbidden', 'Not available in demo mode');
+      },
       async signUp(input) {
         const data = validate(signUpSchema, input);
         await delay();

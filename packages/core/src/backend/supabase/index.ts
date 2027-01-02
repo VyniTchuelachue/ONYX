@@ -251,6 +251,13 @@ export function createSupabaseBackend(sb: SupabaseClient, opts: SupabaseBackendO
         });
         if (error) throw authError(error);
       },
+      async signInWithGoogleToken(token, nonce) {
+        const { data, error } = await sb.auth.signInWithIdToken({ provider: 'google', token, nonce });
+        if (error) throw authError(error);
+        const session = await loadSession(data.user);
+        if (!session) throw new BackendError('not_found', 'Profile missing');
+        return session;
+      },
       async signUp(input, options) {
         const d = validate(signUpSchema, input);
         const { data, error } = await sb.auth.signUp({
