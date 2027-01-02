@@ -115,7 +115,8 @@ export interface AuthPort {
   teamInvitation(code: string): Promise<Omit<TeamInvite, 'id' | 'createdAt'> | null>;
   /** Join the team with the invited address. `forbidden`: signed in with another address. */
   acceptTeamInvitation(code: string): Promise<TeamLevel>;
-  signOut(): Promise<void>;
+  /** Signs out on every device, or on this one only. */
+  signOut(options?: { thisDeviceOnly?: boolean }): Promise<void>;
   updateProfile(patch: ProfilePatch): Promise<Profile>;
   /** Bearer token for calling ONYX HTTP APIs (e.g. the assistant). */
   getAccessToken(): Promise<string | null>;

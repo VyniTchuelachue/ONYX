@@ -316,9 +316,9 @@ export function createSupabaseBackend(sb: SupabaseClient, opts: SupabaseBackendO
       async acceptTeamInvitation(code) {
         return (await run<any>(sb.rpc('accept_team_invite', { p_code: code }))) as TeamLevel;
       },
-      async signOut() {
+      async signOut(options) {
         myTechId = null;
-        await sb.auth.signOut();
+        await sb.auth.signOut({ scope: options?.thisDeviceOnly ? 'local' : 'global' });
       },
       async updateProfile(patch) {
         const uid = await requireUserId();

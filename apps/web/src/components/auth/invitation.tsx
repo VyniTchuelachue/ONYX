@@ -37,6 +37,7 @@ export function Invitation({ code }: { code: string }) {
 
   const email = invite.data?.email;
   const mine = !!email && session?.email?.toLowerCase() === email;
+  const inTeam = session?.profile.role === 'admin';
 
   // Signed in with the invited address, from here or back from Google: join without asking again.
   useEffect(() => {
@@ -121,8 +122,19 @@ export function Invitation({ code }: { code: string }) {
 
       {session && !mine ? (
         <div className="mt-6">
-          <p className="text-[16px] text-ink-2">{t('invitation.otherAccount', { email: session.email ?? '' })}</p>
-          <Button size="lg" className="mt-5 w-full" onClick={() => void backend?.auth.signOut()}>
+          {/* Whoever sent the link often opens it to check it: show them the way back before the way out. */}
+          <p className="text-[16px] text-ink-2">{t(inTeam ? 'invitation.notYours' : 'invitation.otherAccount', { email: session.email ?? '' })}</p>
+          {inTeam && (
+            <Button size="lg" className="mt-5 w-full" onClick={() => void openTeamSpace(backend!).then((home) => window.location.assign(home ?? '/'))}>
+              {t('invitation.backToTeam')}
+            </Button>
+          )}
+          <Button
+            size="lg"
+            variant={inTeam ? 'ghost' : 'primary'}
+            className={inTeam ? 'mt-2 w-full' : 'mt-5 w-full'}
+            onClick={() => void backend?.auth.signOut({ thisDeviceOnly: true })}
+          >
             {t('invitation.switch')}
           </Button>
         </div>

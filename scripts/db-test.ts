@@ -550,6 +550,12 @@ async function main() {
   await as(adminTwo, 'select public.remove_from_team($1)', [employee]);
   const former = await levelOf(employee);
   ok(former.role === 'driver' && former.team_level === null, 'a removed manager is an ordinary user again');
+  // Two people can own ONYX together.
+  await as(employee, accept, [await invite(adminUser, 'employee@example.cm', 'owner')]);
+  ok((await levelOf(adminUser)).team_level === 'owner' && (await levelOf(employee)).team_level === 'owner', 'a second owner joins and the first one stays owner');
+  ok((await as(employee, 'select public.admin_metrics() as m'))[0]!.m.revenue.gmv30d > 0, 'with the same rights');
+  await as(adminUser, 'select public.remove_from_team($1)', [employee]);
+  ok((await levelOf(employee)).team_level === null, 'an owner can remove another owner');
   await expectError(employee, 'select public.admin_metrics()', [], /ONYX:forbidden/, 'without any access left');
 
   console.log('\nAccount deletion');
