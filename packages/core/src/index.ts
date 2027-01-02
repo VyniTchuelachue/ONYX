@@ -27,6 +27,7 @@ export * from './domain/prices';
 export * from './domain/status';
 export * from './domain/team';
 export * from './domain/time';
+export * from './domain/visits';
 
 export * from './i18n';
 

@@ -23,6 +23,7 @@ import type {
   VehicleType,
   VerificationStatus,
 } from './constants';
+import type { VisitPage, VisitSource } from './domain/visits';
 
 /** ISO-8601 timestamp string. */
 export type Timestamp = string;
@@ -299,9 +300,13 @@ export interface PeopleCounts {
   active: Periods;
   /** Devices that put the app on their home screen. Uninstalls can't be known. */
   installs: { driver: number; pro: number; last30d: number };
-  /** Both websites. A device counts one visit per site and per day, and a view for each page. */
-  traffic: Record<'driver' | 'pro', { visits: Periods; views: Periods }>;
-  /** Sign-ups and visits over the last 14 days. */
+  /** Both websites. `visitors`: different devices, so someone who comes back counts once per period. */
+  traffic: Record<'driver' | 'pro', { visitors: Periods; views: Periods }>;
+  /** Over 30 days, both sites together. */
+  sources: { source: VisitSource; visitors: number }[];
+  /** The 8 most opened pages over 30 days. */
+  pages: { app: 'driver' | 'pro'; page: VisitPage; views: number }[];
+  /** Sign-ups and visitors of each day, over the last 14 days. */
   daily: { date: string; customers: number; technicians: number; visits: { driver: number; pro: number } }[];
   /** The 8 most recent accounts. */
   latest: { id: string; name: string; app: 'driver' | 'pro'; unfinished: boolean; createdAt: Timestamp }[];

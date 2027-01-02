@@ -34,8 +34,8 @@ export const STORAGE_KEYS = {
   locale: 'onyx.locale',
   /** Last visit counted on this device: person, app and day. */
   visit: 'onyx.visit.v1',
-  /** Last day this device opened the site, so that it counts one visit a day. */
-  seen: 'onyx.seen.v1',
+  /** This device's random number, so that someone who comes back counts as one visitor. */
+  visitor: 'onyx.visitor.v1',
   /** This device's random number for the install count, and whether it was counted. */
   install: 'onyx.install.v1',
   /** The Google sign-in under way, while the person is on Google's page. */

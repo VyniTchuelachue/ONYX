@@ -72,8 +72,8 @@ export default function AdminOverviewPage() {
           <Figure label={t('admin.people.techniciansActive')} value={fmt.number(people.technicians.active.today)} context={t('admin.last7', { count: people.technicians.active.last7d })} />
           <Figure
             label={t('admin.people.visitsToday')}
-            value={fmt.number(people.traffic.driver.visits.today + people.traffic.pro.visits.today)}
-            context={t('admin.people.installsByApp', { driver: people.traffic.driver.visits.today, pro: people.traffic.pro.visits.today })}
+            value={fmt.number(people.traffic.driver.visitors.today + people.traffic.pro.visitors.today)}
+            context={t('admin.people.installsByApp', { driver: people.traffic.driver.visitors.today, pro: people.traffic.pro.visitors.today })}
           />
           <Figure
             label={t('admin.people.installs')}

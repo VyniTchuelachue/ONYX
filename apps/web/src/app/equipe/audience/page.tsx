@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 /** Who signs up, who comes back, and how many people visit ONYX and ONYX Pro. */
 export default function AdminAudiencePage() {
   const { t, locale } = useI18n();
+  const fmt = useFormat();
   const people = useAdminMetrics().data?.people;
   if (!people) return <PageSkeleton />;
 
@@ -47,7 +48,7 @@ export default function AdminAudiencePage() {
             <PeriodTable
               caption={name}
               rows={[
-                { label: t('admin.people.visits'), values: site.visits },
+                { label: t('admin.people.visits'), values: site.visitors },
                 { label: t('admin.people.views'), values: site.views },
               ]}
             />
@@ -77,6 +78,28 @@ export default function AdminAudiencePage() {
           }))}
         />
       </Card>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Card title={t('admin.people.sourcesTitle')}>
+          {people.sources.length === 0 ? (
+            <p className="text-[15px] text-ink-3">{t('admin.people.trafficEmpty')}</p>
+          ) : (
+            <HorizontalBars caption={t('admin.people.sourcesTitle')} rows={people.sources.map((x) => ({ key: x.source, label: t(`admin.people.sources.${x.source}`), value: x.visitors }))} format={(n) => fmt.number(n)} />
+          )}
+          <p className="mt-5 text-[13px] leading-snug text-ink-3">{t('admin.people.sourcesHelp')}</p>
+        </Card>
+        <Card title={t('admin.people.pagesTitle')}>
+          {people.pages.length === 0 ? (
+            <p className="text-[15px] text-ink-3">{t('admin.people.trafficEmpty')}</p>
+          ) : (
+            <HorizontalBars
+              caption={t('admin.people.pagesTitle')}
+              rows={people.pages.map((x) => ({ key: `${x.app}:${x.page}`, label: `${t(`admin.people.pages.${x.page}`)}${x.app === 'pro' ? ' (Pro)' : ''}`, value: x.views }))}
+              format={(n) => fmt.number(n)}
+            />
+          )}
+        </Card>
+      </div>
 
       <GoogleSearches />
       <Latest people={people.latest} />

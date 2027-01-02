@@ -27,7 +27,22 @@ function countPeople(db: DemoDb, now: Date): PeopleCounts {
     technicians: { total: technicians.length, ...created(technicians), active: back(technicians.length), unfinished: 0 },
     active: back(people),
     installs: { driver: Math.ceil(customers.length / 2), pro: technicians.length, last30d: Math.ceil(customers.length / 4) },
-    traffic: { driver: { visits: sample(42), views: sample(118) }, pro: { visits: sample(9), views: sample(31) } },
+    traffic: { driver: { visitors: sample(42), views: sample(118) }, pro: { visitors: sample(9), views: sample(31) } },
+    sources: [
+      { source: 'google', visitors: 310 },
+      { source: 'direct', visitors: 262 },
+      { source: 'facebook', visitors: 148 },
+      { source: 'whatsapp', visitors: 96 },
+      { source: 'app', visitors: 71 },
+    ],
+    pages: [
+      { app: 'driver', page: 'home', views: 842 },
+      { app: 'driver', page: 'technicians', views: 531 },
+      { app: 'driver', page: 'request', views: 274 },
+      { app: 'pro', page: 'home', views: 236 },
+      { app: 'driver', page: 'assistant', views: 158 },
+      { app: 'pro', page: 'signUp', views: 92 },
+    ],
     daily: Array.from({ length: 14 }, (_, i) => {
       const date = doualaDate(new Date(now.getTime() - (13 - i) * DAY));
       return { date, customers: on(customers, date), technicians: on(technicians, date), visits: { driver: 24 + ((i * 17) % 23), pro: 4 + ((i * 5) % 7) } };
