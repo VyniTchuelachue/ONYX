@@ -15,6 +15,9 @@ const SITES = { driver: '^https://(www\\.)?onyxrepair\\.online/', pro: '^https:/
 
 const DAY = 86_400_000;
 const FRESH_MS = 60 * 60_000;
+/** Google knows who is asking, but that account was not (or not yet) added to the Search Console property. */
+class NoAccess extends Error {}
+
 let kept: { at: number; value: SearchTraffic } | null = null;
 
 async function call<T>(what: string, url: string, token: string | null, body: unknown): Promise<T> {
@@ -25,7 +28,10 @@ async function call<T>(what: string, url: string, token: string | null, body: un
     cache: 'no-store',
     signal: AbortSignal.timeout(10_000),
   });
-  if (!res.ok) throw new Error(`${what}: ${res.status} ${(await res.text()).slice(0, 300)}`);
+  if (!res.ok) {
+    const detail = `${what}: ${res.status} ${(await res.text()).slice(0, 300)}`;
+    throw res.status === 403 && /sufficient permission for site/.test(detail) ? new NoAccess(detail) : new Error(detail);
+  }
   return (await res.json()) as T;
 }
 
@@ -67,7 +73,15 @@ export async function searchTraffic(vercelToken: string | null, now = Date.now()
     const [row] = await query({ dimensionFilterGroups: [{ filters: [{ dimension: 'page', operator: 'includingRegex', expression }] }] });
     return { clicks: row?.clicks ?? 0, impressions: row?.impressions ?? 0 };
   };
-  const [driver, pro, queries] = await Promise.all([site(SITES.driver), site(SITES.pro), query({ dimensions: ['query'], rowLimit: 8 })]);
+  let figures;
+  try {
+    figures = await Promise.all([site(SITES.driver), site(SITES.pro), query({ dimensions: ['query'], rowLimit: 8 })]);
+  } catch (e) {
+    if (!(e instanceof NoAccess)) throw e;
+    console.warn('[search-console] add this account to the property, as a restricted user:', ACCOUNT);
+    return { connected: false };
+  }
+  const [driver, pro, queries] = figures;
   const value: SearchTraffic = { connected: true, driver, pro, queries: queries.map((r) => ({ text: r.keys?.[0] ?? '', clicks: r.clicks, impressions: r.impressions })) };
   kept = { at: now, value };
   return value;
